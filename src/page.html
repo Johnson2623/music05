@@ -1,0 +1,1071 @@
+
+<!DOCTYPE html>
+<html lang="zh-Hant" data-theme="warm_sand">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta id="themeColorMeta" name="theme-color" content="#F5EFE4" />
+  <title>聲譜 5.0 · AI 智慧創作中心</title>
+  <script>
+    (function () {
+      try {
+        var raw = localStorage.getItem("ai_song_analyzer_state_v1");
+        var saved = raw ? JSON.parse(raw) : null;
+        var t = saved && (saved.theme === "warm_sand" || saved.theme === "starry_dark" || saved.theme === "high_contrast")
+          ? saved.theme
+          : "warm_sand";
+        document.documentElement.setAttribute("data-theme", t);
+        var meta = document.getElementById("themeColorMeta");
+        if (meta) meta.setAttribute("content", t === "starry_dark" ? "#0B1220" : t === "high_contrast" ? "#FFFFFF" : "#F5EFE4");
+      } catch (e) {}
+    })();
+  </script>
+  <style>/*theme*/</style>
+</head>
+<body class="basic">
+  <div class="container">
+    <header>
+      <div class="header-left">
+        <h1><svg width="43" height="43" viewBox="0 0 44 44" aria-hidden="true"><rect width="44" height="44" rx="13" fill="#163b40"/><path stroke="#9fe1c6" stroke-width="3" stroke-linecap="round" d="M10 20v5m6-11v17m6-23v28m6-20v12m6-9v6"/></svg>聲譜 <small>STUDIO 5.0</small></h1>
+      </div>
+      <div class="header-right">
+        <div class="header-top-controls">
+<div id="modes"><button id="basicMode" aria-pressed="true">簡易</button><button id="proMode" aria-pressed="false">專業</button></div>
+          <button type="button" id="openManualBtn" class="manual-trigger-btn" aria-haspopup="dialog" aria-controls="manualModal" title="開啟本程式完整操作手冊">
+            <span class="manual-trigger-icon" aria-hidden="true">?</span>操作手冊
+          </button>
+          <div class="theme-switcher" role="group" aria-label="介面色彩主題切換">
+            <button type="button" class="theme-btn active" data-theme-set="warm_sand" title="暖沙畫布（日間護眼預設）">
+              <span class="swatch" style="background:#F5EFE4"></span>暖沙
+            </button>
+            <button type="button" class="theme-btn" data-theme-set="starry_dark" title="星夜工作室（深色專注模式）">
+              <span class="swatch" style="background:#131D30"></span>星夜
+            </button>
+            <button type="button" class="theme-btn" data-theme-set="high_contrast" title="高對比清晰（無障礙加強）">
+              <span class="swatch" style="background:#003C9E"></span>高對比
+            </button>
+          </div>
+        </div>
+        <div class="badges">
+          <span id="badgeTier" class="badge info">層級：讀取中</span>
+          <span id="badgeRoute" class="badge">通道：待選檔</span>
+          <span id="badgeCooldown" class="badge warn hidden">冷卻：0s</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- 三步驟色彩導覽列與語意圖例（v35） -->
+    <nav class="flow-shell" aria-label="操作流程與色彩圖例">
+      <div class="stepper">
+        <button type="button" class="step-chip current" data-step="1" data-scroll-to="stepCard1">
+          <span class="step-num" id="stepNum1">1</span><span class="step-label-txt">選使用模式</span>
+        </button>
+        <button type="button" class="step-chip" data-step="2" data-scroll-to="stepCard2">
+          <span class="step-num" id="stepNum2">2</span><span class="step-label-txt">上傳與分析</span>
+        </button>
+        <button type="button" class="step-chip" data-step="3" data-scroll-to="resultsSection">
+          <span class="step-num" id="stepNum3">3</span><span class="step-label-txt">結果與匯出</span>
+        </button>
+      </div>
+      <div class="color-legend" aria-label="色彩含義說明">
+        <span class="legend-item"><span class="legend-dot" style="background:var(--tier-nokey)"></span>青灰：本機免費</span>
+        <span class="legend-item"><span class="legend-dot" style="background:var(--warn)"></span>琥珀：留意額度／中能量</span>
+        <span class="legend-item"><span class="legend-dot" style="background:var(--ok)"></span>翠綠：完成／已解鎖</span>
+        <span class="legend-item"><span class="legend-dot" style="background:var(--role-input)"></span>海藍：上傳／主要操作</span>
+        <span class="legend-item"><span class="legend-dot" style="background:var(--tab-suno)"></span>紫羅蘭：Suno</span>
+        <span class="legend-item"><span class="legend-dot" style="background:var(--tab-deevid)"></span>赤陶：影音配樂</span>
+        <span class="legend-item"><span class="legend-dot" style="background:var(--err)"></span>珊瑚紅：錯誤／高潮</span>
+      </div>
+    </nav>
+
+    <!-- 1. API Key 層級與設定 -->
+<nav id="quickTabs" class="reviewRow" aria-label="工作區"><button data-view="input">音軌</button><button data-view="overview">總覽</button><button data-view="music">樂器</button><button data-view="suno">Suno</button><button data-view="deevid">配樂</button><button id="create5">創作中心</button><button id="simpleView" aria-expanded="false">分析設定</button></nav>
+
+    <section hidden id="stepCard1" class="card role-tier" data-tier-style="no_key">
+      <div class="card-title">
+        <span class="step-heading"><span class="step-pill">1</span><span>Gemini API Key 層級與分析依據</span></span>
+        <div class="card-title-actions">
+          <label class="json-upload-label" title="直接匯入之前下載的 song-analysis-*.json 分析檔">
+            上傳 .json 分析檔
+            <input id="importJsonFileInput" type="file" accept=".json,application/json" />
+          </label>
+          <select id="demoStyleSelect" class="sm" title="選擇指定 Suno 示範曲風，或維持隨機抽籤" style="min-height:34px;padding:4px 8px;font-size:0.78rem;width:auto;">
+            <option value="random">10首樂曲 .json分析檔</option>
+            <option value="0">1. 華語抒情 (Ballad)</option>
+            <option value="1">2. 台語民謠 (Hokkien)</option>
+            <option value="2">3. 城市流行 (City Pop)</option>
+            <option value="3">4. 韓系舞曲 (K-Pop)</option>
+            <option value="4">5. 獨立民謠 (Indie Folk)</option>
+            <option value="5">6. 另類搖滾 (Alt Rock)</option>
+            <option value="6">7. 深夜 R&amp;B (Neo-Soul)</option>
+            <option value="7">8. 敘事嘻哈 (Hip-Hop)</option>
+            <option value="8">9. 日系疾走 (J-Pop)</option>
+            <option value="9">10. 史詩流行 (Cinematic)</option>
+          </select>
+          <button id="loadDemoBtn" type="button" class="sm soft-accent">載入範例結果預覽</button>
+        </div>
+      </div>
+
+      <div class="tier-grid" id="tierSelector" role="radiogroup" aria-label="Gemini API Key 層級">
+        <label class="tier-option" data-tier="no_key">
+          <input type="radio" name="apiTier" value="no_key" />
+          <div class="tier-option-top">
+            <span class="t-title">沒有 Gemini API Key</span>
+            <span class="tier-tag">本機免費</span>
+          </div>
+          <span class="t-desc">本機 DSP 深度偵測 BPM/調性/能量＋匯出 Prompt</span>
+        </label>
+        <label class="tier-option" data-tier="free_key">
+          <input type="radio" name="apiTier" value="free_key" />
+          <div class="tier-option-top">
+            <span class="t-title">有 Gemini API 免費 Key</span>
+            <span class="tier-tag">留意額度</span>
+          </div>
+          <span class="t-desc">瘦身 Schema＋SSM 精華拼貼＋MIR v4 雙引擎融合（省 50%+ Token）</span>
+        </label>
+        <label class="tier-option" data-tier="paid_key">
+          <input type="radio" name="apiTier" value="paid_key" />
+          <div class="tier-option-top">
+            <span class="t-title">有 Gemini API 付費 Key</span>
+            <span class="tier-tag">完整解鎖</span>
+          </div>
+          <span class="t-desc">Pro 深度 Schema＋SSE 串流＋動態思考預算＋智慧路由（不增 Token）</span>
+        </label>
+      </div>
+
+      <div id="privacyBanner" class="alert neutral" role="status"></div>
+
+      <div id="keySection" class="form-grid hidden">
+        <div class="field">
+          <label for="apiKeyInput">Gemini API Key（僅於本機瀏覽器直連 Google API）</label>
+          <div class="input-row">
+            <input id="apiKeyInput" type="password" placeholder="貼上 AIza... 金鑰" autocomplete="off" spellcheck="false" />
+            <button id="toggleKeyBtn" type="button" class="sm">顯示</button>
+            <button id="clearKeyBtn" type="button" class="sm danger">清除</button>
+          </div>
+          <div class="check-row">
+            <label><input id="rememberKeyChk" type="checkbox" />記住 Key 於此瀏覽器（未加密）</label>
+            <label><input id="autoDeleteChk" type="checkbox" checked />Files API 分析完自動刪除暫存檔</label>
+            <label id="reuseRemoteFileWrap" class="hidden"><input id="reuseRemoteFileChk" type="checkbox" checked />付費層暫留 Files API 連結 30 分鐘（換模型免重傳）</label>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="modelSelect">動態模型選單（依所選層級自動過濾）</label>
+          <select id="modelSelect"></select>
+          <div id="modelHint" class="hint"></div>
+          <div id="paidUnlockNote" class="hint"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. 上傳音檔與分析範圍 -->
+    <section id="stepCard2" class="card role-input">
+      <div id="studioHead"><h2>音訊工作區</h2><span id="engineTag"></span></div>
+<div class="hint" id="dbState" role="status">開啟資料庫中…</div>
+<details id="projectShelf"><summary>專案庫與備份</summary>
+<div class="reviewRow"><button id="keepProject">儲存快照</button><label>本機專案<select id="library"></select></label><button id="openProject">還原快照</button><button id="forgetProject">刪除快照</button></div><p class="hint">備份報告、歌詞、歌名與備註。請另存原音檔與素材本。檔案不含 API Key。</p><div class="reviewRow"><button id="saveProject">下載專案</button><button id="restoreProject">還原專案</button><input id="projectFile" type="file" accept=".json" hidden></div></details>
+<style>
+.reviewRow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0}
+.reviewRow label{flex:1 1 105px;min-width:0}
+.reviewRow input,.reviewRow select{width:100%;min-width:0}
+#scanNote,#reviewBox{overflow-wrap:anywhere;line-height:1.7;font-size:14px}
+#reviewBox summary{cursor:pointer;font-weight:bold;padding:10px 0}
+@media(max-width:600px){.reviewRow button,.tab-btn{min-height:44px}#quickTabs{position:sticky;top:0;z-index:10;background:var(--card,#fff);padding:5px;display:flex;gap:4px}#quickTabs button{flex:1;padding:6px 3px;font-size:13px}#resultsSection{scroll-margin-top:62px}}
+</style>
+<div class="reviewRow"><strong id="scanNote" role="status">選檔後自動在本機檢查音訊</strong><button id="stopScan" type="button" class="hidden">取消分析</button></div>
+<details id="calibration"><summary>準確率校準 · 10 組 Demo 參考</summary>
+<p class="hint">Demo 是風格範例，請只在有對應音檔時引用。標註會保存檔名與特徵，不儲存音訊。每首歌的留一驗證會排除自己的標註。</p>
+<details><summary>批次分析與標註匯入</summary>
+<p class="hint">依序在本機分析多首歌曲。未附答案時僅比較原始候選，不納入命中率。若有已核對的標註，請以完整檔名配對 JSON 陣列。</p>
+<code style="overflow-wrap:anywhere">[{"name":"song.mp3","bpm":100,"key":"G major","genre":"pop"}]</code>
+<p class="hint">曲風可填 ballad、pop、rock、electronic、hiphop、acoustic、cinematic、worship。調性請使用上方或下方選單的拼法。</p>
+<div class="reviewRow"><label>歌曲（可複選）<input type="file" id="batchInput" multiple accept="audio/*,video/mp4,.mp4,.m4a,.wav"></label>
+<label>答案 JSON（選填）<input type="file" id="batchLabels" accept=".json"></label></div>
+<div class="reviewRow"><button id="batchStart">開始批次分析</button><button disabled id="batchStop">停止</button><button disabled id="batchExport">下載比較 JSON</button></div>
+<div class="hint" id="batchStatus" role="status" style="overflow-wrap:anywhere"></div>
+<ol id="batchReport" style="overflow-wrap:anywhere"></ol></details>
+<div id="calSource" class="hint"></div>
+<div class="reviewRow"><label>參考標註<select id="referenceDemo"><option value="">自行輸入</option></select></label><button id="applyLearned" disabled>套用建議</button></div>
+<div class="reviewRow"><label>已知 BPM<input type="number" id="refBpm" min="30" max="300"></label><label>已知調性<select id="refKey"><option value="">請選擇</option></select></label><label>已知曲風<select id="refGenre"><option value="">請選擇</option></select></label><button id="calSave" disabled>確認標註</button></div>
+<div class="hint" id="labelStats" style="white-space:pre-wrap"></div><div class="reviewRow"><label>標註庫<select id="labelList"></select></label><button id="calDelete">移除標註</button></div></details>
+<details id="reviewBox" class="hidden"><summary>校正分析與區間試聽</summary>
+<div class="hint">套用後會依原始聲學資料重建離線報告，取代目前畫面的結果。留空沿用原始估計。</div>
+<div class="reviewRow">
+<label>速度 BPM<input id="editTempo" type="number" min="30" max="300"></label>
+<button id="tapTempo">跟拍測速</button>
+<label>調性<select id="editKey"><option value="">自動</option></select></label>
+<label>曲風<select id="editGenre"><option value="">自動</option></select></label>
+<label>拍號<select id="editMeter"><option value="">自動</option><option>4/4</option><option>3/4</option><option>5/4</option><option>6/8</option></select></label>
+<button id="applyReview">套用校正</button><button id="undoReview">還原自動分析</button></div>
+<div class="reviewRow"><label>起點（秒）<input type="number" id="loopA" min="0" value="0" step=".1"></label><label>終點（秒）<input type="number" id="loopB" min="0" step=".1"></label><button id="loopPlay">循環播放</button></div></details>
+
+      <div id="dropZone" class="dropzone">
+        <input id="audioFileInput" type="file" accept="audio/*,video/mp4,.mp4,.mp3,.wav,.m4a,.ogg,.flac,.aac,.webm" />
+        <div class="coverArt" aria-hidden="true"><i></i></div>
+        <div class="heroLabel">AUDIO ANALYSIS　 /　 01</div>
+        <div class="dz-main">從一首歌開始</div>
+        <div class="dz-sub">探索節拍、調性與段落，製作 Suno 和影音配樂提示詞。</div>
+        <div class="pick"><b>＋　選擇音檔</b><span>或拖曳至此</span></div>
+        <div class="formats">MP3　 WAV　 M4A　 FLAC　 OGG　 AAC　 MP4</div>
+      </div>
+
+      <!--deck-->
+      <div id="fileMetaBox" class="meta-strip hidden"></div>
+      <div id="localEnergyBars" class="energy-bars hidden" title="點擊波形條可跳轉試聽位置" aria-label="本機音訊能量簡圖"></div>
+      <div id="audioPreviewBox" class="audio-preview hidden">
+        <div class="audio-preview-head">
+          <span><strong>本機試聽播放器</strong>（點擊上方波形或表格時間即可跳轉）</span>
+          <span id="nowPlayingSection">目前段落：--</span>
+        </div>
+        <audio id="audioPreviewPlayer" controls preload="metadata"></audio>
+      </div>
+
+      <div class="form-grid" style="margin-top: 14px;">
+        <div class="field">
+          <label for="scopeSelect">音訊處理範圍（audio_scope_strategy）</label>
+          <select id="scopeSelect">
+            <option value="full_track">全曲分析（full_track）</option>
+            <option value="smart_ssm_montage">SSM 智慧精華拼貼（自動去重複段，省 50–65% Token｜免費層推薦）</option>
+            <option value="sliced_highlight_segment">手動指定段落／副歌切片（省 Token）</option>
+          </select>
+        </div>
+
+        <div class="field" id="sliceRangeField">
+          <label>指定段落秒數（起始 / 結束）</label>
+          <div class="input-row">
+            <input id="sliceStartInput" type="number" min="0" step="1" value="45" placeholder="起始秒" />
+            <input id="sliceEndInput" type="number" min="5" step="1" value="105" placeholder="結束秒" />
+          </div>
+          <div class="check-row">
+            <label><input id="localTrimChk" type="checkbox" checked />優先以本機 16 kHz 單聲道 WAV 實際裁切後上傳</label>
+          </div>
+        </div>
+
+        <div class="field hidden" id="paidFastPrepField">
+          <label>付費全曲音訊前處理（0 音質損失省 Token／大檔提速）</label>
+          <div class="check-row" style="margin-top:2px;">
+            <label><input id="paidFastPrepChk" type="checkbox" checked />自動裁除頭尾靜音；&gt;14.5 MB 大檔優先本機轉 24 kHz WAV 走 inlineData 快傳</label>
+          </div>
+        </div>
+
+        <div class="field full">
+          <label for="userNotesInput">補充分析備註（選填，例如改詞目標語言、關注樂器）</label>
+          <input id="userNotesInput" type="text" placeholder="例：這是台語抒情 Demo，希望強調副歌長音與木吉他指彈細節，方便之後改寫新詞" />
+        </div>
+      </div>
+
+      <div id="tokenShieldBox" class="token-shield hidden" role="status"></div>
+
+      <div class="action-row">
+        <button id="analyzeBtn" type="button" class="primary">開始分析</button>
+        <button id="openOfflineModalBtn" type="button" class="helper-btn" aria-haspopup="dialog" aria-controls="offlineModal" title="免 API Key：一鍵打包給網頁版 AI 分析、貼回整段回覆，或微調離線偏好">免 Key 網頁版 AI 分析／離線微調</button>
+        <button id="abortBtn" type="button" class="danger hidden">取消請求</button>
+      </div>
+      <p id="noKeyWebAiHint" class="hint hidden" style="margin:6px 0 0;">免 API Key 也可免費深度分析樂曲：點上方「<strong>免 Key 網頁版 AI 分析／離線微調</strong>」，一鍵打包貼給網頁版 Gemini／ChatGPT 再貼回結果。</p>
+
+      <div id="statusBox" class="status-box hidden">
+        <div id="statusText">準備中...</div>
+        <div class="progress-track"><div id="progressFill" class="progress-fill"></div></div>
+      </div>
+
+      <div id="errorBox" class="alert err hidden" style="margin-top: 12px;"></div>
+    </section>
+
+    <!-- 收合狀態時的展開頁面列（v35：第 3 區） -->
+    <div id="expandPageBar" class="expand-page-bar" role="region" aria-label="展開結果與工作區">
+      <div class="expand-page-info">
+        <strong>直接進入創作區</strong>
+        <span class="hint">可先編輯歌詞、整理素材或匯入分析報告。</span>
+      </div>
+      <button id="expandPageBtn" type="button" class="expand-page-btn">展開工作區 ↓</button>
+    </div>
+
+    <!-- 3. 結果儀表板 -->
+    <section id="resultsSection" class="card role-output hidden">
+      <details id="timelineEdit" class="hidden"><summary>編輯報告段落時間</summary>
+        <div class="reviewRow"><label>段落<select id="partPicker"></select></label>
+        <label>起點（秒）<input id="partStart" type="number" min="0"></label>
+        <label>終點（秒）<input id="partEnd" type="number" min="0"></label>
+        <button id="savePart">儲存時間</button></div>
+        <p class="hint">同步更新時間軸與 CSV。重新分析或套用聲學校正後會重建段落，請先備份。</p>
+      </details>
+      <div class="card-title">
+        <span class="step-heading"><span class="step-pill">3</span><span>分析與創作</span></span>
+        <div class="badges">
+          <button id="quickCopySunoPackBtn" type="button" class="primary sm">複製AI生成Suno音樂指令包</button>
+          <button id="downloadCsvBtn" type="button" class="sm">匯出CSV檔</button>
+          <button id="resultsUploadJsonBtn" type="button" class="sm" title="匯入先前下載的 .json 分析檔（會自動清除舊本機 DSP 殘留避免混檔）">上傳 .json 分析檔</button>
+          <button id="downloadJsonBtn" type="button" class="sm">下載 .json</button>
+          <button id="copyAllJsonBtn" type="button" class="sm">複製完整 .json</button>
+          <button id="collapsePageBtn" type="button" class="sm" title="收合第 3 區頁面">▴ 收合頁面</button>
+        </div>
+      </div>
+
+      <div class="tabs" role="tablist">
+        <button type="button" class="tab-btn" data-tab="suno"><span class="tab-dot"></span>Suno AI 專區</button>
+        <button type="button" class="tab-btn active" data-tab="overview"><span class="tab-dot"></span>總覽與情緒曲線</button>
+        <button type="button" class="tab-btn" data-tab="music"><span class="tab-dot"></span>樂器與歌詞音樂架構</button>
+        <button type="button" class="tab-btn" data-tab="deevid"><span class="tab-dot"></span>AI 影音配樂專區</button>
+        <button type="button" class="tab-btn" data-tab="raw"><span class="tab-dot"></span>這次怎麼分析的</button>
+      </div>
+
+      <div id="tab-overview" class="tab-pane active"></div>
+      <div id="tab-music" class="tab-pane"></div>
+      <div id="tab-suno" class="tab-pane">
+        <div id="sunoPackCard" class="suno-pack-card">
+          <div class="suno-pack-head">
+            <h3>一鍵打包：交給 ChatGPT / Gemini 生成 Suno v6 指令包</h3>
+            <div style="display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px;">
+              <span id="sunoPackSourceBadge" class="badge info">來源：待載入 JSON</span>
+              <button id="resetSunoRoundFieldsBtn" type="button" class="suno-mini-btn" title="清空本輪的新歌主題、情緒轉折、風格微調與走向句">重置本輪主題／轉折</button>
+              <button id="sunoPackTopCopyBtn" type="button" class="suno-mini-btn soft-accent" title="直接複製目前組裝好的 Suno v6 指令包">複製指令包</button>
+            </div>
+          </div>
+          <p class="hint" style="margin:0 0 10px;">支援<strong>「AI 原創寫詞」</strong>與<strong>「現成歌詞配樂（逐字鎖定／輕修對拍 ＋ 快捷段落標籤與音樂架構模板）」</strong>，依上傳歌曲分析結果產生 Suno v6 曲風、動態標籤與指令包。</p>
+
+          <!-- 歌詞來源模式切換（v27） -->
+          <div class="lyric-mode-bar" id="lyricModeBar" role="radiogroup" aria-label="歌詞來源與處理模式">
+            <button type="button" class="lyric-mode-btn active" data-lyric-mode="ai_write">
+              <span class="lm-title">1. AI 原創寫詞</span>
+              <span class="lm-sub">依分析音樂架構與素材本全新作詞</span>
+            </button>
+            <button type="button" class="lyric-mode-btn" data-lyric-mode="user_locked">
+              <span class="lm-title">2. 鎖定現成歌詞（逐字不改）</span>
+              <span class="lm-sub">100% 保留你的原詞，只配曲風與動態標籤</span>
+            </button>
+            <button type="button" class="lyric-mode-btn" data-lyric-mode="user_polish">
+              <span class="lm-title">3. 將現成歌詞輕修後使更合拍</span>
+              <span class="lm-sub">保留 85%+ 原詞，僅微調搶拍與唱腔母音</span>
+            </button>
+          </div>
+
+          <!-- 現成歌詞配樂專屬面板（模式 2 / 3 顯示） -->
+          <div id="userLyricsPanel" class="user-lyrics-panel hidden">
+            <div class="user-lyrics-head">
+              <strong id="userLyricsPanelTitle">現成歌詞配樂區（逐字鎖定模式：嚴禁改動任何一字）</strong>
+              <span id="userLyricsModeBadge" class="badge ok">100% 原詞鎖定</span>
+            </div>
+            <div id="userLyricsModeHint" class="hint">請貼上或匯入你寫好的完整歌詞。程式會沿用上傳歌曲的音樂分析結果（曲風、BPM、調性、樂器編制、動態弧線），為你的歌詞自動配樂；可使用下方快捷段落標籤／音樂架構模板整理段落，再交給 ChatGPT／Gemini 精細配標與產出曲風。</div>
+
+            <div class="form-grid">
+              <div class="field">
+                <label for="userLyricsTitleInput">這首歌的歌名（選填，留白請 AI 依詞意命名）</label>
+                <input id="userLyricsTitleInput" type="text" placeholder="例：雨夜的末班車 / Midnight Last Train" />
+              </div>
+              <div class="field">
+                <label for="userLyricsVocalSelect">演唱人聲覆寫（原曲若是純樂器或想換聲線時指定）</label>
+                <select id="userLyricsVocalSelect">
+                  <option value="auto">沿用原曲分析之人聲設定（純樂器則自動補人聲）</option>
+                  <option value="female_warm">溫暖女中低音（breathy warm female alto）</option>
+                  <option value="female_clear">清亮女高音（clear expressive female soprano）</option>
+                  <option value="male_warm">沉穩男中低音（warm grounded male baritone/tenor）</option>
+                  <option value="male_bright">明亮搖滾／流行男聲（bright expressive male tenor）</option>
+                  <option value="duet">男女對唱／雙聲和聲（male and female duet）</option>
+                  <option value="rap">說唱／節奏饒舌（rhythmic rap flow）</option>
+                  <option value="female_whisper">氣聲耳語女聲（intimate whisper female vocal）</option>
+                  <option value="female_soul">靈魂藍調女嗓（powerful soulful female vocal）</option>
+                  <option value="female_citypop">甜美城市流行女聲（airy city-pop female vocal）</option>
+                  <option value="male_falsetto">假音轉音男聲（smooth falsetto male tenor）</option>
+                  <option value="male_raspy">沙啞搖滾男嗓（raspy gritty male rock vocal）</option>
+                  <option value="male_crooner">低沉敘事男聲（deep velvet crooner baritone）</option>
+                  <option value="choir_anthem">史詩大合唱（anthemic mixed choir）</option>
+                  <option value="vocoder_synth">電音聲碼器／機器人聲（vocoder robotic vocal）</option>
+                  <option value="spoken_poetry">口白朗誦／念白（spoken word poetry）</option>
+                  <option value="opera_xiqu">戲曲／歌劇唱腔（operatic xiqu theatrical vocal）</option>
+                  <option value="gospel_choir">黑人福音詩班（uplifting black gospel choir with call-and-response）</option>
+                  <option value="ccm_worship_lead">現代敬拜領唱（heartfelt contemporary worship leader vocal）</option>
+                  <option value="hymn_satb">傳統聖詩四部合唱（reverent SATB church hymn choir）</option>
+                  <option value="gospel_soul_duet">福音靈魂男女對唱（soulful gospel duet with rich harmonies）</option>
+                  <option value="worship_congregation">會眾齊唱感（warm congregational worship sing-along）</option>
+                  <option value="gospel_female_belter">南美／黑人福音女聲爆發獨唱（soaring melismatic gospel female belter with church organ）</option>
+                  <option value="worship_female_campfire">午夜禱告女聲獨唱（whispery close-mic female worship solo with raw vulnerability）</option>
+                  <option value="gospel_male_grit">泥土福音男聲獨唱（gritty smoky Southern gospel male baritone solo with slide guitar）</option>
+                  <option value="worship_male_arena">敬拜現場男聲獨唱（anthemic stadium worship male tenor solo with soaring falsetto）</option>
+                  <option value="hymn_solo_cathedral">大教堂聖詩獨唱（crystalline solo soprano over reverberant pipe organ and choir echoes）</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="field">
+              <div class="suno-field-head">
+                <label for="userLyricsInput">貼上你的現成歌詞（建議用空行分段，或自行保留 <code>[Verse]</code> / <code>[Chorus]</code> 等標記）</label>
+                <div class="nb-item-actions">
+                  <label class="nb-file-label" title="匯入 .txt / .md / .docx 歌詞檔">
+                    匯入歌詞檔（.txt/.md/.docx）
+                    <input id="userLyricsFileInput" type="file" accept=".txt,.md,.markdown,.docx,text/plain,text/markdown,application/vnd.openxmlformats-officedocument.wordprocessingml.document" />
+                  </label>
+                  <button id="clearUserLyricsBtn" type="button" class="suno-mini-btn danger">清空歌詞</button>
+                </div>
+              </div>
+              <div id="sunoQuickTagBar" class="suno-tag-bar" role="toolbar" aria-label="快速插入 Suno 段落標籤">
+                <select id="sunoSkeletonSelect" class="sm" title="選擇萬用或曲風專屬的 Suno 段落音樂架構" style="min-height:30px;padding:2px 8px;font-size:0.74rem;border-radius:999px;border:1px solid var(--tab-suno-border);background:var(--bg-card);color:var(--tab-suno);width:auto;flex:0 0 auto;">
+                  <option value="">選擇段落音樂架構模板…</option>
+                  <optgroup label="1. 最穩的萬用基準版">
+                    <option value="standard_skeleton">套用標準音樂架構</option>
+                    <option value="pop_rock_std">標準流行／搖滾音樂架構</option>
+                    <option value="epic_lift">完整拉高版（抒情／電影感／大合唱）</option>
+                  </optgroup>
+                  <optgroup label="2. 依曲風替換的常用組合">
+                    <option value="ballad">抒情歌／Ballad（少導歌、重情緒）</option>
+                    <option value="rock_solo">搖滾／樂團（加獨奏拉張力）</option>
+                    <option value="hiphop_trap">嘻哈／饒舌／Trap（Hook 取代副歌）</option>
+                    <option value="edm_drop">電音／舞曲（重 Build 與 Drop）</option>
+                    <option value="short_demo">短影音／Demo 精簡版</option>
+                  </optgroup>
+                </select>
+                <button type="button" class="suno-tag-chip is-template" id="extendTo35Btn" title="不改原詞，自動補入器樂段與結尾標籤將短歌詞撐長至約 3.5 分鐘">將樂曲加長到3.5分</button>
+                <button type="button" class="suno-tag-chip" data-insert-tag="[Intro | soft ambient opening]">+ Intro</button>
+                <button type="button" class="suno-tag-chip" data-insert-tag="[Verse 1 | intimate close-mic vocal, sparse chords]">+ Verse 1</button>
+                <button type="button" class="suno-tag-chip" data-insert-tag="[Pre-Chorus | rising tension, gentle build]">+ Pre-Chorus</button>
+                <button type="button" class="suno-tag-chip" data-insert-tag="[Chorus | full band lift, wide harmonies]">+ Chorus</button>
+                <button type="button" class="suno-tag-chip" data-insert-tag="[Verse 2 | tighter groove, arrangement builds]">+ Verse 2</button>
+                <button type="button" class="suno-tag-chip" data-insert-tag="[Bridge | drums drop out, sparse contrast]">+ Bridge</button>
+                <button type="button" class="suno-tag-chip" data-insert-tag="[Final Chorus | emotional peak, wide harmonies]">+ Final Chorus</button>
+                <button type="button" class="suno-tag-chip" data-insert-tag="[Outro | fade out]">+ Outro</button>
+                <button type="button" class="suno-tag-chip" data-insert-tag="[End]">+ End</button>
+                <button type="button" class="suno-tag-chip" id="applyPart1Btn" title="套用兩段式 Extend 的 Part 1（約 1:50，尾端不放 [End]）">Part 1 (無 End)</button>
+                <button type="button" class="suno-tag-chip" id="applyPart2Btn" title="套用兩段式 Extend 的 Part 2（接續到約 3:30，結尾含 [End]）">Part 2 Extend</button>
+                <button type="button" class="suno-tag-chip is-help" id="openSunoTagHelpBtn" title="開啟操作手冊第 4 章：Suno 常用段落標籤速查表">? 標籤說明</button>
+              </div>
+              <textarea id="userLyricsInput" class="user-lyrics-textarea" rows="8" placeholder="在此貼上你寫好的完整歌詞...&#10;&#10;（範例格式）&#10;[Verse 1]&#10;第一段歌詞...&#10;&#10;[Chorus]&#10;副歌歌詞..."></textarea>
+            </div>
+
+            <div class="user-lyrics-meta-bar">
+              <span id="userLyricsStatsText">尚未輸入歌詞 · 0 字元 · 0 段</span>
+              <span id="userLyricsWarnText" class="nb-budget-warn hidden"></span>
+            </div>
+          </div>
+
+          <div class="suno-pack-grid">
+            <div class="field">
+              <label for="sunoPackTargetSelect">目標對話 AI 分工</label>
+              <select id="sunoPackTargetSelect">
+                <option value="both">雙模型通用（ChatGPT / Gemini）</option>
+                <option value="chatgpt">ChatGPT 強化（字數／押韻／字元硬校驗）</option>
+                <option value="gemini">Gemini 強化（意象／氣口潤飾＋視覺企劃）</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="sunoPackLangSelect">新歌目標語言</label>
+              <select id="sunoPackLangSelect">
+                <option value="auto">自動對齊目前 JSON 語系</option>
+                <option value="zh-TW">繁體華語（sung in Mandarin）</option>
+                <option value="nan-TW">台語（地道口語＋入聲／倒字覆核）</option>
+                <option value="en">英語（sung in English）</option>
+                <option value="ko">韓語（K-Pop / sung in Korean）</option>
+                <option value="ja">日語（J-Pop / sung in Japanese）</option>
+                <option value="instrumental">純樂器（Instrumental, no vocals）</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="sunoPackModeSelect">輸出模式</label>
+              <select id="sunoPackModeSelect">
+                <option value="single">完整單曲（超 ~3,000 字元自動轉 Extend）</option>
+                <option value="extend">強制拆為 Extend Part 1 / Part 2（長曲／RAP）</option>
+                <option value="abc">一曲多風 A/B/C 三版本平行變奏</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="suno-pack-grid">
+            <div class="field">
+              <label for="sunoPackAdaptSelect">改編幅度（保留 vs 翻新）</label>
+              <select id="sunoPackAdaptSelect">
+                <option value="faithful">忠實致敬（鎖 BPM／律動／編制比例）</option>
+                <option value="crossover">跨界換皮（留情緒弧線，換曲風／樂器）</option>
+                <option value="spirit">靈魂借用（只借速度感或反差結構）</option>
+              </select>
+            </div>
+            <div class="field" id="sunoPackPovField">
+              <label for="sunoPackPovSelect">敘事視角（POV）</label>
+              <select id="sunoPackPovSelect">
+                <option value="auto">自動（依主題決定視角）</option>
+                <option value="first">第一人稱自白（我）</option>
+                <option value="second">對特定對象傾訴（你）</option>
+                <option value="duet">男女對唱／雙聲對話</option>
+                <option value="third">第三人稱旁觀（他／她）</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="sunoPackModelSelect">Suno v6 模型建議</label>
+              <select id="sunoPackModelSelect">
+                <option value="auto">自動推薦（依模式與改編幅度）</option>
+                <option value="v6">v6（精準定稿，忠實執行標籤）</option>
+                <option value="v6-wild">v6-wild（探索靈感與變化感）</option>
+                <option value="v6-mini">v6-mini（快速試稿／省額度）</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="sunoPackModelTip" class="suno-model-tip">模型建議讀取中…</div>
+
+          <!-- 作詞靈感素材本（NotebookLM 錨定模式＋一鍵素材煉金） -->
+          <details id="notebookDetails" class="nb-panel" open>
+            <summary>
+              <span class="nb-summary-left">作詞靈感素材本（雙軌模式：小檔本機直讀文字卡 · PDF／大檔轉 📎 附件交網頁 AI 煉金）</span>
+              <span id="nbSummaryBadge" class="nb-summary-meta">尚無素材（0 份）</span>
+            </summary>
+
+            <p class="hint" style="margin:0 0 8px;">貼上文字或小 <code>.txt</code>/<code>.md</code>（≤100 KB，自動防 Big5 亂碼）／小 <code>.docx</code>（≤250 KB）由瀏覽器直接讀成<strong>文字卡</strong>（0 上傳）；<code>.pdf</code>、大檔或無法解析的檔案自動轉為輕量<strong>「📎 外部附件卡」</strong>，由本工具產出混合 Prompt 交給 ChatGPT／Gemini 網頁版原生解析煉金。</p>
+
+            <div class="nb-add-grid">
+              <div class="field">
+                <label for="nbTitleInput">素材標題（選填，留白自動命名）</label>
+                <input id="nbTitleInput" type="text" placeholder="例：雨夜搭車日記、副歌金句筆記、台語口語詞彙" />
+              </div>
+              <div class="field">
+                <label for="nbRoleSelect">作詞角色定位</label>
+                <select id="nbRoleSelect">
+                  <option value="story">故事與場景（主歌具體畫面）</option>
+                  <option value="hook">核心金句／觀點（副歌 Hook）</option>
+                  <option value="vocab">語氣與詞彙庫（統一口氣／台語詞彙）</option>
+                  <option value="contrast">反差／轉折線索（Bridge 翻轉）</option>
+                  <option value="draft">既有歌詞初稿（待體檢與修改）</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="nbContentInput">素材內容（可直接貼上文字後點選以下"新增至素材本"，或點選下方"匯入檔案（小檔直讀 / PDF·大檔轉附件卡）"按鈕匯入檔案）</label>
+              <textarea id="nbContentInput" class="nb-textarea" rows="3" placeholder="貼上你的真實故事片段、文章筆記、金句或台語／外語想用的詞彙..."></textarea>
+            </div>
+
+            <div class="nb-toolbar">
+              <button id="nbAddBtn" type="button" class="primary sm">新增至素材本</button>
+              <button id="nbCancelEditBtn" type="button" class="sm hidden">取消編輯</button>
+              <label class="nb-file-label" title="小 .txt/.md（≤100KB）與小 .docx（≤250KB）由瀏覽器直接讀成文字卡；.pdf 與大檔自動轉為 📎 外部附件卡交網頁 AI 煉金">
+                匯入檔案（小檔直讀 / PDF·大檔轉附件卡）
+                <input id="nbFileInput" type="file" multiple accept=".txt,.md,.markdown,.docx,.doc,.pdf,text/plain,text/markdown,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/pdf" />
+              </label>
+              <button id="nbExportJsonBtn" type="button" class="sm">匯出素材本 .json</button>
+              <label class="json-upload-label" title="匯入先前備份的素材本 .json 檔案">
+                匯入素材本 .json
+                <input id="nbImportJsonInput" type="file" accept=".json,application/json" />
+              </label>
+              <button id="nbToggleAllBtn" type="button" class="sm">全選／全取消</button>
+              <button id="nbClearAllBtn" type="button" class="sm danger">清空</button>
+            </div>
+
+            <div id="nbFileStatus" class="nb-alchemy-status hidden"></div>
+
+            <div id="nbBudgetBar" class="nb-budget-bar">
+              <span id="nbBudgetText">已勾選 0 / 0 份素材 · 0 字（約 0 tokens）</span>
+              <span id="nbBudgetWarn" class="nb-budget-warn hidden"></span>
+            </div>
+
+            <div id="nbSourceList" class="nb-source-list">
+              <div class="nb-empty">目前素材本是空的。貼上文字或匯入 .txt / .md / .docx / .pdf 即可啟用 NotebookLM 溯源作詞。</div>
+            </div>
+
+            <div class="nb-singlepass-tip">
+              <strong>⚡ 極致省事（預設單輪整合）：</strong>貼上文字或匯入檔案並勾選後，直接往下點「<strong>交給 ChatGPT / Gemini 生成 Suno v6 指令包</strong>」即可！已預設勾選「單輪整合煉金」，讓 AI 在同一輪裡先提煉畫面與 Hook 再直接寫詞，免兩輪貼來貼去。
+            </div>
+
+            <!-- 獨立預先素材煉金工坊（預設收合，選用展開） -->
+            <details id="nbAlchemyDetails" class="nb-alchemy-box">
+              <summary>
+                <span class="nb-alchemy-sum-left">進階/可選填：素材精煉工坊（10項 Suno 修改方向或體檢建議 隨機產生歌詞/指定歌詞＋不覆蓋現成歌詞）</span>
+                <span id="nbAlchemyModeBadge" class="badge info">模式：無 Key 本機＋Prompt</span>
+              </summary>
+              <p class="hint" style="margin:0 0 8px;">若想在寫詞前先單獨把素材提煉成「感官畫面、副歌 Hook 與情緒轉折」並存成 <code>.txt</code> 或釘選為精煉素材卡，可使用下方工具；否則保持收合、直接走單輪整合最省事。</p>
+
+              <!-- NotebookLM 風格：階段一修改方向下拉選單 ＋ 提問或創作內容輸入欄位 -->
+              <div class="nb-query-box">
+                <div class="nb-dir-row">
+                  <label for="nbStage1DirSelect">上傳歌詞／素材後的創作修改方向與建議（選取即自動追加至下方指令欄，可多項疊加）</label>
+                  <div class="nb-dir-controls">
+                    <select id="nbStage1DirSelect">
+                      <option value="">— 選擇修改方向或體檢建議（階段一：針對上傳歌詞／素材）—</option>
+                      <optgroup label="曲詞對齊與可唱性">
+                        <option value="align_skeleton">對齊原曲音樂架構字數與氣口（±1–2 字彈性＋留白）</option>
+                        <option value="vowel_highnote">高音與副歌長音母音健檢（改開放母音、去拗口連撞）</option>
+                        <option value="density_contrast">強化段落節奏密度反差（主歌留白→導歌緊湊→副歌記憶點）</option>
+                      </optgroup>
+                      <optgroup label="畫面感與去套詞">
+                        <option value="anti_cliche_show">去說教與反陳腔濫調改造（改具體物件與動作畫面）</option>
+                        <option value="verse2_progression">修正主歌原地打轉（推動 Verse 2 時間／空間／關係進展）</option>
+                        <option value="bridge_twist">強化 Bridge 視角翻轉與反差張力</option>
+                      </optgroup>
+                      <optgroup label="語系與唱腔改編">
+                        <option value="hokkien_check">台語地道口語化＋倒字／入聲健檢（副歌長音避短促入聲）</option>
+                        <option value="bilingual_mix">雙語混唱改編（華英／台華／韓英，外語集中 Hook 10–25%）</option>
+                        <option value="colloquial_tone">書面詩意 → 深夜口語對話感（像真人在身邊說話）</option>
+                      </optgroup>
+                      <optgroup label="結構拆解（長文／靈感）">
+                        <option value="prose_to_parts">散文／筆記拆解成主副歌與橋段原料</option>
+                      </optgroup>
+                    </select>
+                    <button id="nbStage1ApplyBtn" type="button" class="suno-mini-btn">追加帶入</button>
+                    <button id="nbStage1RunBtn" type="button" class="suno-mini-btn soft-accent">套用並煉金</button>
+                  </div>
+                  <div id="nbStage1Hint" class="nb-dir-hint hidden"></div>
+                </div>
+
+                <div class="suno-field-head">
+                  <label for="nbAlchemyQueryInput">提問或創作內容（可自由微調上方帶入的方向，或直接下指令修改煉金結果）</label>
+                  <button id="nbAlchemyClearQueryBtn" type="button" class="suno-mini-btn">清空指令</button>
+                </div>
+                <textarea id="nbAlchemyQueryInput" class="nb-textarea" rows="2" placeholder="例：聚焦「深夜搭車」的畫面、副歌 Hook 改短成 7 字更口語、改用台語地道說法；或針對下方已產出的煉金結果下修改指令（如：保留第 1 句 Hook，把其餘改成溫柔釋然）..."></textarea>
+                <div class="check-row" style="margin-top:6px;">
+                  <label><input id="nbAlchemyRefineChk" type="checkbox" checked />已有調整結果時，將上方內容視為「修改指令」迭代修訂目前結果（不勾則放棄目前這份已經產出的結果，回到原始素材「砍掉重練」）</label>
+                </div>
+                <div class="nb-fmt-row">
+                  <label for="nbAlchemyOutputFmtSelect">網頁版 AI 調整結果輸出格式：</label>
+                  <select id="nbAlchemyOutputFmtSelect">
+                    <option value="text" selected>1. 純文字好讀版（預設｜免 JSON，直接產生 Suno 可用歌詞＋Styles）</option>
+                    <option value="json">2. JSON 貼回版（最精準一鍵貼回並轉下載 .txt）</option>
+                    <option value="dual">3. 雙段版（上方繁中純文字閱讀 ＋ 下方精簡 JSON 方便貼回）</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="action-row" style="margin-top:0;">
+                <button id="nbAlchemyRunBtn" type="button" class="primary sm">離線快速煉金＋複製 AI 煉金 Prompt</button>
+                <button id="nbAlchemyCopyPromptBtn" type="button" class="sm">複製煉金 Prompt（交給網頁版 AI）</button>
+                <button id="nbAlchemyTogglePromptBtn" type="button" class="sm">預覽／下載煉金 Prompt</button>
+                <button id="nbAlchemyTogglePasteBtn" type="button" class="sm">貼回網頁版調整結果（JSON／純文字）</button>
+              </div>
+              <div id="nbAlchemyStatus" class="nb-alchemy-status hidden"></div>
+              <div id="nbAlchemyAttachChecklist" class="nb-attach-checklist hidden"></div>
+
+              <div id="nbAlchemyPromptPreviewWrap" class="nb-prompt-preview-wrap hidden">
+                <div class="suno-field-head">
+                  <strong style="font-size:0.8rem;color:var(--tab-suno);">AI 煉金 Prompt 預覽（手機或 iframe 剪貼簿受阻時可直接全選複製或下載 .txt）</strong>
+                  <div class="nb-item-actions">
+                    <button id="nbAlchemySelectAllBtn" type="button" class="suno-mini-btn">全選文字</button>
+                    <button id="nbAlchemyCopyPreviewBtn" type="button" class="suno-mini-btn soft-accent">複製 Prompt</button>
+                    <button id="nbAlchemyDownloadPromptBtn" type="button" class="suno-mini-btn">下載 .txt</button>
+                  </div>
+                </div>
+                <textarea id="nbAlchemyPromptPreviewArea" readonly placeholder="點擊上方「煉金」或「複製煉金 Prompt」後會於此顯示完整指令..."></textarea>
+              </div>
+
+              <div id="nbAlchemyPasteWrap" class="nb-paste-alchemy hidden">
+                <label for="nbAlchemyPasteInput">把 ChatGPT / Gemini 網頁版的整段回覆直接貼到下方（<strong>JSON、純文字條列版或雙段版皆可自動解析</strong>，套用後可一鍵下載 .txt）：</label>
+                <textarea id="nbAlchemyPasteInput" class="nb-textarea" rows="4" placeholder='貼上網頁版 AI 回傳的純文字條列（如 【主題方向】... 【感官畫面與物件】...）或 JSON 區塊皆可...'></textarea>
+                <div class="action-row" style="margin-top:6px;">
+                  <button id="nbAlchemyApplyPasteBtn" type="button" class="primary sm">解析並顯示煉金結果（JSON／純文字皆可）</button>
+                </div>
+              </div>
+
+              <div id="nbAlchemyResultBox" class="nb-alchemy-result hidden"></div>
+            </details>
+          </details>
+
+          <div class="form-grid">
+            <div class="field full" id="sunoPackThemeField">
+              <label for="sunoPackThemeInput">新歌主題／故事構想（可留白，留白時請 AI 自行發想 1 個原創方向）</label>
+              <input id="sunoPackThemeInput" type="text" placeholder="例：深夜下班搭車回家，手上拿著沒撕掉的車票，疲憊卻還留一點盼望" />
+            </div>
+            <div class="field">
+              <div class="suno-field-head">
+                <label for="sunoPackArcInput">情緒轉折（從 A → B，選填）</label>
+                <select id="sunoPackArcPresetSelect" class="sm" title="選擇常用情緒轉折快速帶入（可再手動微調自訂）" style="min-height:28px;padding:2px 8px;font-size:0.74rem;border-radius:999px;border:1px solid var(--tab-suno-border);background:var(--bg-card);color:var(--tab-suno);width:auto;max-width:210px;">
+                  <option value="">快速帶入情緒轉折…</option>
+                  <optgroup label="1. 抒情／治癒／民謠">
+                    <option value="嘴硬逞強 → 深夜鬆動與釋然">嘴硬逞強 → 深夜鬆動與釋然</option>
+                    <option value="壓抑隱忍 → 崩潰宣洩 → 溫柔接住">壓抑隱忍 → 崩潰宣洩 → 溫柔接住</option>
+                    <option value="惦惦思念 → 放下執念 → 平安開闊">惦惦思念 → 放下執念 → 平安開闊</option>
+                    <option value="疲憊麻木 → 微光亮起 → 願意再走一步">疲憊麻木 → 微光亮起 → 願意再走一步</option>
+                    <option value="孤單守候 → 聽見回應 → 眼眶泛淚卻安心">孤單守候 → 聽見回應 → 眼眶泛淚卻安心</option>
+                  </optgroup>
+                  <optgroup label="2. 都市／R&amp;B／City Pop">
+                    <option value="禮貌疏離 → 試探靠近 → 沉溺失重">禮貌疏離 → 試探靠近 → 沉溺失重</option>
+                    <option value="霓虹喧囂 → 獨處清醒 → 帶著餘韻退場">霓虹喧囂 → 獨處清醒 → 帶著餘韻退場</option>
+                    <option value="假裝不在意 → 酒精／夜色破防 → 坦白">假裝不在意 → 酒精／夜色破防 → 坦白</option>
+                  </optgroup>
+                  <optgroup label="3. 搖滾／流行／K-Pop／J-Pop">
+                    <option value="懷疑自我 → 咬牙衝刺 → 副歌炸裂 → 凱旋收尾">懷疑自我 → 咬牙衝刺 → 副歌炸裂 → 凱旋收尾</option>
+                    <option value="悶燒累積 → 橋段抽鼓翻轉 → 全場齊喊高潮">悶燒累積 → 橋段抽鼓翻轉 → 全場齊喊高潮</option>
+                    <option value="逃避退縮 → 迎面直球 → 不可逆轉">逃避退縮 → 迎面直球 → 不可逆轉</option>
+                  </optgroup>
+                  <optgroup label="4. 敘事嘻哈／電影感／戲劇反差">
+                    <option value="表面平靜 → 伏筆浮現 → 翻盤對質 → 冷靜收刀">表面平靜 → 伏筆浮現 → 翻盤對質 → 冷靜收刀</option>
+                    <option value="灰燼廢墟 → 號角集結 → 史詩升空">灰燼廢墟 → 號角集結 → 史詩升空</option>
+                  </optgroup>
+                  <optgroup label="5. 敬拜／福音／詩篇向">
+                    <option value="乾旱焦慮 → 呼求傾倒 → 蒙恩安息">乾旱焦慮 → 呼求傾倒 → 蒙恩安息</option>
+                    <option value="懼怕懷疑 → 聽見呼喚 → 緊握不放 → 讚美頌揚">懼怕懷疑 → 聽見呼喚 → 緊握不放 → 讚美頌揚</option>
+                  </optgroup>
+                </select>
+              </div>
+              <input id="sunoPackArcInput" type="text" placeholder="例：嘴硬逞強 → 深夜鬆動與釋然" />
+            </div>
+            <div class="field">
+              <label for="sunoPackStyleNoteInput">風格微調補充（選填）</label>
+              <input id="sunoPackStyleNoteInput" type="text" placeholder="例：副歌加明亮三度和聲，木吉他改鋼弦刷奏" />
+            </div>
+            <div class="field full">
+              <div class="suno-field-head">
+                <label for="sunoPackProgressionInput">Styles 尾端動態走向句（選填；留白則請 AI 依 JSON 自動撰寫 1 句）</label>
+                <button id="fillProgressionBtn" type="button" class="suno-mini-btn soft-accent">依 JSON 帶入建議</button>
+              </div>
+              <input id="sunoPackProgressionInput" type="text" placeholder="例：Starts stripped-back on felt piano, builds through brushed drums into a wide belted final chorus." />
+            </div>
+            <div class="field full" id="sunoPackClicheField">
+              <div class="suno-field-head">
+                <label for="sunoPackClicheInput">反陳腔濫調禁用詞表（可編輯；清空則不設禁用清單）</label>
+                <button id="resetClicheBtn" type="button" class="suno-mini-btn">帶入語言預設禁用詞</button>
+              </div>
+              <textarea id="sunoPackClicheInput" class="suno-cliche-area" rows="2" placeholder="以逗號分隔不想出現的套詞"></textarea>
+            </div>
+          </div>
+
+          <div class="check-row" style="margin-top:10px;">
+            <label id="sunoPackSinglePassAlchemyWrap"><input id="sunoPackSinglePassAlchemyChk" type="checkbox" checked /><strong>單輪整合煉金</strong>：請 AI 先提煉素材畫面與 Hook 再直接寫詞（免兩輪來回）</label>
+            <label><input id="sunoPackIncludeProgChk" type="checkbox" /><code>Styles</code> 尾端加一句動態走向句</label>
+            <label><input id="sunoPackVisualChk" type="checkbox" />附加 1:1 專輯封面＋16:9 縮圖構圖 Prompt</label>
+            <label><input id="sunoPackMvChk" type="checkbox" />附加 4–8 秒逐鏡 MV 分鏡＋9:16 短影音高潮建議</label>
+            <label><input id="sunoPackCompactChk" type="checkbox" />緊湊壓縮 JSON（省 Tokens／減短貼上長度）</label>
+          </div>
+
+          <div id="sunoPackAttachChecklist" class="nb-attach-checklist hidden"></div>
+
+          <div class="action-row" style="margin-top:12px;">
+            <button id="copySunoPackBtn" type="button" class="primary sm">交給ChatGPT / Gemini 生成 Suno v6 指令包</button>
+            <button id="toggleSunoPackPreviewBtn" type="button" class="sm">預覽／收合指令內容</button>
+            <button id="downloadSunoPackBtn" type="button" class="sm">下載指令包 .txt</button>
+            <span id="sunoPackStats" class="hint">預估長度：0 字元</span>
+          </div>
+
+          <div id="sunoPackPreviewWrap" class="suno-pack-preview-wrap hidden">
+            <textarea id="sunoPackPreviewArea" readonly placeholder="載入分析結果後，這裡會顯示組裝完成的 Suno v6 指令包內容..."></textarea>
+          </div>
+        </div>
+        <div id="tab-suno-fields"></div>
+      </div>
+      <div id="tab-deevid" class="tab-pane"></div>
+      <div id="tab-raw" class="tab-pane"></div>
+    </section>
+
+    <footer>
+      Gemini API Key 金鑰僅儲存於你的本機瀏覽器並直連 Google <code>generativelanguage.googleapis.com</code><br />
+      免費層每日請求額度（RPD）一般於太平洋時間午夜重置（台灣冬季約 16:00、夏季約 15:00）。實際配額與單價請以 Google AI Studio 帳戶頁面為準；另留意 <code>gemini-3.8-flash</code> 目前優惠至 2026/12/31，2027/01/01 起預期調為 $1.50 / $7.50（每百萬 tokens）。
+    </footer>
+  </div>
+
+  <!-- 完整操作手冊視窗（v35 同步 3 步驟精簡流程） -->
+  <div id="manualModal" class="manual-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="manualModalTitle">
+    <div class="manual-dialog">
+      <div class="manual-head">
+        <div class="manual-head-left">
+          <h2 id="manualModalTitle">AI 歌曲分析與雙平台提示詞工作站 · 完整操作手冊</h2>
+          <span class="hint">v52-r50 · 支援電腦與手機（iPhone／Android）· 頁面展開／收合 ＋ 本機離線 DSP ＋ Gemini API ＋ 現成歌詞配樂 ＋ 高保真回測</span>
+        </div>
+        <div class="manual-head-actions">
+          <button type="button" id="copyManualBtn" class="sm soft-accent">複製手冊全文</button>
+          <button type="button" id="closeManualBtn" class="sm danger" aria-label="關閉操作手冊">關閉 ✕</button>
+        </div>
+      </div>
+
+      <div class="manual-tabs" role="tablist" aria-label="操作手冊章節切換">
+        <button type="button" class="manual-tab-btn active" data-manual-tab="all">全部章節</button>
+        <button type="button" class="manual-tab-btn" data-manual-tab="start">1. 快速上手</button>
+        <button type="button" class="manual-tab-btn" data-manual-tab="tier">2. API 層級與選檔</button>
+        <button type="button" class="manual-tab-btn" data-manual-tab="dsp">3. 本機分析與試聽</button>
+        <button type="button" class="manual-tab-btn" data-manual-tab="suno">4. Suno 與現成歌詞</button>
+        <button type="button" class="manual-tab-btn" data-manual-tab="fidelity">5. 高保真還原回測</button>
+        <button type="button" class="manual-tab-btn" data-manual-tab="faq">6. 影音配樂與排錯</button>
+      </div>
+
+      <div id="manualBody" class="manual-body">
+        <!-- 第 1 章：快速上手 -->
+        <section class="manual-sec" data-manual-sec="start">
+          <h3>一、聲譜 Studio 5.0 快速上手</h3>
+          <div class="manual-box"><strong>V4 音樂分析</strong>
+          <p>本機選取音樂或 MP4 後，按總覽查看整曲 LUFS、最大瞬時與短時響度、響度範圍、速度及調性交叉檢查。MP4 僅在本機分析音軌。點開和弦時間軸即可按秒數回聽。</p>
+          <p>專業模式 → 準確率校準 → 批次分析與標註匯入。可一次選取多首歌，依序在本機處理。只有提供已核對答案時才會寫入標註庫。</p></div>
+          <div class="manual-box ok">
+            <strong>簡易模式 · 選檔、試聽與匯出</strong>
+            <ol>
+              <li>將音檔拖到唱片區或按選擇音檔。預設為本機離線分析，切換 API 層級請按「分析設定」。</li>
+              <li>點波形跳轉，拖曳波形建立 A–B 選區，再按循環選區。用 ＋ 和 − 縮放，播放列可變速與跳轉。聚焦波形後可按左右鍵移動五秒。</li>
+              <li>按總覽核對結果，或從樂器、Suno、配樂切換工作區。只有分析報告的範例不含音訊，無法播放。</li>
+            </ol>
+            <strong>專業模式 · 先校正聲學資料，再編輯分界</strong>
+            <p>拖曳橙色分界，或聚焦後按左右鍵微調一秒。可復原最近 20 次分界調整。變更會同步到時間軸與 JSON、CSV，原音檔保持不變。重新分析或套用校正前請先儲存快照。選區至少五秒可設為 AI 切片，需另按分析才會送出。</p>
+          </div>
+          <div class="manual-box suno">
+            <strong>⚡ 快速出歌捷徑：「3. 歌曲分析結果與雙平台提示詞」→「Suno AI 專區」→「測試上傳樂曲的分析與還原能力」</strong>
+            <ul>
+              <li><strong>快速得出樂曲創作結果</strong>：載入 <code>.json</code> 分析檔或完成音檔分析後，進入第 3 區「<strong>Suno AI 專區</strong>」並捲至「<strong>測試上傳樂曲的分析與還原能力</strong>」卡片。</li>
+              <li><strong>一鍵直達 Suno v6</strong>：系統已自動將分析數據轉譯為高訊噪比還原指令與預編譯黃金權重骨幹（支援勾選直接帶入你的現成歌詞），只要一鍵複製貼給 ChatGPT／Gemini，或點「<strong>⚡ 用 API Key 本頁直出還原包</strong>」，即可<strong>快速產出 Track A／B／C 的 <code>Styles</code>、<code>Exclude Styles</code> 與 <code>Lyrics</code></strong>，立刻貼進 Suno 生成成品。</li>
+            </ul>
+          </div>
+          <p>本工作站為純前端單檔網頁工具（無後端伺服器），除上述現成 <code>.json</code> 快速創作流程外，亦支援上傳任何參考歌曲拆解速度（BPM）、24 調性、段落時間軸、情緒起伏、樂器編制、歌詞格律音樂架構，並轉換為 <strong>Suno v6</strong> 與 <strong>AI 影音配樂</strong>可直接貼上的提示詞。</p>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>你的使用目標</th><th>建議操作路徑</th><th>費用／需不需要 Key</th></tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>剛重整頁面，想先展開檢視或編輯歌詞／素材</strong></td>
+                  <td>重整後第 3 區預設為收合狀態，直接點步驟 2 下方的「<strong>展開工作區 ↓</strong>」按鍵（或頂部「3 結果與匯出」）即可展開；若要載入以前下載的舊檔，直接點步驟 1 右上角「<strong>上傳 .json 分析檔</strong>」即可秒還原</td>
+                  <td>0 元（免先上傳音檔）</td>
+                </tr>
+                <tr>
+                  <td><strong>零成本快速分析樂曲</strong></td>
+                  <td>選「1. 沒有 Gemini API Key」→ 上傳音檔（本機 DSP 秒算並自動展開第 3 區）→ 可直接使用離線結果，或點步驟 2「<strong>免 Key 網頁版 AI 分析／離線微調</strong>」打包貼給網頁版 ChatGPT／Gemini 再貼回整段回覆</td>
+                  <td>0 元（免 API Key）</td>
+                </tr>
+                <tr>
+                  <td><strong>有參考曲，想讓 AI 寫新詞做新歌</strong></td>
+                  <td>完成分析 → 進「Suno AI 專區」選「<strong>1. AI 原創寫詞</strong>」→（選用）在「作詞靈感素材本」貼入筆記／檔案，或展開「<strong>素材精煉工坊</strong>」微調 → 複製 Suno v6 指令包貼給 ChatGPT／Gemini</td>
+                  <td>視第 1 步所選層級</td>
+                </tr>
+                <tr>
+                  <td><strong>我已經寫好現成歌詞，只想套原曲風格譜曲</strong></td>
+                  <td>完成分析 → 進「Suno AI 專區」選「<strong>2. 鎖定現成歌詞（逐字不改）</strong>」或「<strong>3. 將現成歌詞輕修後使更合拍</strong>」→ 貼上歌詞並可套用快捷標籤／音樂架構 → 複製指令包交給 AI 配標與產出曲風</td>
+                  <td>0 元（免費整理段落）</td>
+                </tr>
+                <tr>
+                  <td><strong>實測原曲分析與 Suno 還原極限</strong></td>
+                  <td>完成分析 → 進「Suno AI 專區」捲至「<strong>最高程度還原 Prompt</strong>」→ 複製貼給 AI 產出 Track A/B Styles 送進 Suno → 把 Suno 音檔上傳至「<strong>Suno 成品回測實驗室</strong>」打分並產出二輪修補 Patch</td>
+                  <td>回測打分 0 元</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="manual-box">
+            <strong>頂部導覽、頁面展開／收合與色彩主題說明</strong>
+            <ul>
+              <li><strong>操作手冊按鍵（最上列「暖沙」左側）</strong>：點擊「<code>? 操作手冊</code>」可隨時開啟本手冊，支援 6 大章節分頁切換、「複製手冊全文」，按 <code>Esc</code> 或點擊視窗外側即可關閉。</li>
+              <li><strong>色彩主題切換（右上角）</strong>：提供「<strong>暖沙</strong>（日間護眼預設）」、「<strong>星夜</strong>（深色專注模式）」與「<strong>高對比</strong>（清晰強化）」，切換後自動記憶於本機。</li>
+              <li><strong>頁面展開與收合切換</strong>：每次重新整理（Reload）後，第 3 區結果儀表板預設維持收合，並在步驟 2 下方顯示「<strong>展開工作區 ↓</strong>」按鍵；點選後即可展開並自動捲動定位。展開狀態下，第 3 區右上角提供「<strong>▴ 收合頁面</strong>」按鍵可隨時收合；一旦上傳分析音檔、匯入 JSON 或載入範例，系統會自動展開並隱藏展開列。</li>
+            </ul>
+          </div>
+        </section>
+
+        <!-- 第 2 章：API 層級與選檔 -->
+        <section class="manual-sec" data-manual-sec="tier">
+          <h3>二、步驟 1 &amp; 2：Gemini API Key 三層分流、音檔上傳與切片</h3>
+          <ol>
+            <li><strong>沒有 Gemini API Key（青灰｜本機免費）</strong>：所有解碼、FFT 光譜、BPM、24 調性與段落切分皆於瀏覽器離線執行，音檔不會上傳外部；選檔後步驟 2 下方會顯示導引提示，點「<strong>免 Key 網頁版 AI 分析／離線微調</strong>」即可打包貼給網頁版 Gemini／ChatGPT 免費深度分析樂曲。</li>
+            <li><strong>有 Gemini API 免費 Key（琥珀｜0 增 Token 強化模式）</strong>：支援 <code>gemini-4-hydrogen（推薦）</code> 與 <code>gemini-3.5-flash-lite（省額度備援）</code>；內建 <strong>6 大省 Token 與提質強化</strong>：① <strong>免費層極瘦身 Schema</strong>（省 ~2,000 輸出 tokens，固定與衍生欄位由瀏覽器 0 Token 重建）；② <strong>SSM 智慧精華拼貼</strong>（依重複群組自動去重複副歌與頭尾靜音，音訊省 50–65% Token 卻涵蓋全曲不重複段）；③ <strong>DSP4 單行指紋＋分工指令</strong>；④ <strong>思考額度鎖定（<code>thinkingBudget: 512</code>）＋降溫 0.2＋自動相容重試</strong>；⑤ <strong>Gemini＋MIR v4 雙引擎後處理融合</strong>；⑥ <strong>本機指紋快取（重按 0 Token 秒回、免冷卻）與送前 Token 預估護盾</strong>。</li>
+            <li><strong>有 Gemini API 付費 Key（翠綠｜Pro 串流 0 增 Token 強化）</strong>：解鎖 <code>gemini-4-carbon</code>／<code>gemini-4-neon</code>／<code>gemini-3.1-pro-preview</code>／<code>gemini-3.8-flash</code> 完整模型，並內建 <strong>7 大 0 增 Token 升級</strong>：① <strong>Pro 深度瘦身 Schema（等量置換）</strong>，砍除制式與衍生欄位（瀏覽器 0 Token 重建），將省出額度全數轉投資<strong>逐段和弦色彩、逐段樂器進出差分、細部唱腔技法與母帶殘響質感</strong>；② <strong>依模型動態思考上限（768–2048）＋低溫 0.25</strong> 防思考爆表；③ <strong>DSP4 單行指紋＋異常錨點引導（FOCUS）</strong>；④ <strong>全曲頭尾靜音無損裁切＋&gt;14.5 MB 大檔 24 kHz WAV 快傳</strong>；⑤ <strong>SSE 即時串流進度回報</strong>；⑥ <strong>Files API 連結 30 分鐘重用＋前綴穩定化（最大化 Implicit Caching 命中）</strong>；⑦ <strong>MIR v4 曲目複雜度智慧路由推薦</strong>。</li>
+          </ol>
+          <div class="manual-box warn">
+            <strong>隱私、通道與切片原則</strong>
+            <ul>
+              <li><strong>金鑰安全</strong>：勾選記住後，Gemini API Key 會儲存在本機瀏覽器 <code>IndexedDB</code>（可取消勾選記住或隨時點「清除」），並直接連線至 Google 官方 <code>generativelanguage.googleapis.com</code>。</li>
+              <li><strong>自動通道分流</strong>：原始檔約 <strong>14.5 MB 以下</strong>走 <code>inlineData</code>（Base64 直傳）；<strong>超過 14.5 MB</strong> 自動改走 <code>Gemini Files API</code>（上限約 2 GB），勾選「分析完自動刪除暫存檔」會在完成後自動清理雲端暫存。</li>
+              <li><strong>重點段落／副歌切片</strong>：長曲或高密度 RAP 建議改選「重點段落／副歌切片」並勾選「本機 16 kHz 單聲道 WAV 實際裁切後上傳」，可大幅減少 Token 消耗並避免 <code>MAX_TOKENS</code> 截斷。</li>
+            </ul>
+          </div>
+        </section>
+
+        <!-- 第 3 章：本機 DSP 分析、試聽與離線工具 -->
+        <section class="manual-sec" data-manual-sec="dsp">
+          <h3>三、本機深度聲學引擎（DSP）、試聽播放器與免 Key 分析樂曲彈窗</h3>
+          <ul>
+            <li><strong>本機 MIR v4 深度聲學引擎（零 API 費用 · 內嵌 Web Worker 多執行緒不卡頓）</strong>：選檔後立即於背景執行 <strong>HPSS 諧波／打擊音軌分離</strong>、<strong>A4 調音校正＋Viterbi 真實和弦進行追蹤</strong>、<strong>中置人聲＋YIN 音高／音域／顫音／副歌音高跳升與真實樂句切分</strong>、<strong>DP 節拍追蹤＋16 分音符微律動矩陣與速度穩定度</strong>、<strong>樂器家族音色指紋＋低中高三頻段立體聲寬度</strong>、以及 <strong>SSM 全曲自相似重複副歌／獨奏辨識</strong>，並直接灌入 Suno、AI 影音配樂與最高程度還原 Prompt。</li>
+            <li><strong>逐段局部變速與轉調偵測</strong>：對自動切分出的各段落獨立檢查局部 BPM 與局部調性，若偵測到古典多樂章變速或最後副歌升調，會在「總覽時間軸」與「樂器與歌詞音樂架構」頁顯示橘色標記膠囊。</li>
+            <li><strong>互動試聽與一鍵設切片</strong>：點擊能量波形條或總覽表格的 <code>▶ 00:00–00:22</code> 可立刻跳轉播放並高亮目前段落；點「<strong>設為切片</strong>」會自動把該段起訖秒數填入步驟 2 切片欄位。</li>
+            <li><strong>無 Key 離線偏好微調（免 Key 彈窗內）</strong>：點步驟 2 的「<strong>免 Key 網頁版 AI 分析／離線微調</strong>」，可手動指定目標語言、人聲類型偏好與曲風傾向，按「<strong>套用設定並秒速更新離線分析</strong>」直接沿用 DSP 快取（免重解碼），自動關閉視窗並刷新第 3 區提示詞。</li>
+            <li><strong>匯出分析樂曲指令／匯入 JSON／匯出 CSV</strong>：步驟 1 右上角與第 3 區標題列皆提供「<strong>上傳 .json 分析檔</strong>」（匯入新檔時會自動清除舊音檔、試聽播放器、本機 DSP 數據與舊回測紀錄，避免新舊曲目混檔）；點步驟 2「<strong>免 Key 網頁版 AI 分析／離線微調</strong>」則可開啟彈窗使用「<strong>一鍵打包：請網頁版 AI 幫忙分析這首歌</strong>」與「<strong>把 Gemini／ChatGPT 算好的分析整段貼回來</strong>」；結果區上方亦提供「<strong>複製AI生成Suno音樂指令包</strong>」、「<strong>匯出CSV檔</strong>」、「<strong>下載 .json</strong>」與「<strong>複製完整 .json</strong>」。</li>
+          </ul>
+        </section>
+
+        <!-- 第 4 章：Suno AI 專區、現成歌詞配樂與 NotebookLM 素材本 -->
+        <section class="manual-sec" data-manual-sec="suno">
+          <h3>四、Suno AI 專區：三種歌詞模式、快捷段落標籤與 NotebookLM 素材本</h3>
+          <div class="manual-box suno">
+            <strong>頂部「三種歌詞來源模式」切換</strong>
+            <ol>
+              <li><strong>1. AI 原創寫詞（預設）</strong>：依上傳曲的音樂架構與你的「作詞靈感素材本」，讓 ChatGPT／Gemini 產出原創歌詞、Suno v6 <code>Styles</code>、<code>Exclude Styles</code>、模型與滑桿參數。支援設定改編幅度（忠實致敬／跨界換皮／靈魂借用）、敘事視角（POV）、<strong>情緒轉折（A → B，含 5 大類快速帶入選單）</strong>、Styles 動態走向句、反陳腔濫調禁用詞表（已移除「治癒」，可自由增刪），以及單曲／Extend／A-B-C 三版本平行變奏。</li>
+              <li><strong>2. 鎖定現成歌詞（逐字不改）</strong>：當你已寫好定稿歌詞，切換此模式會自動隱藏衝突的寫詞欄位（素材本、主題、視角、禁用詞表），改以「<strong>100% 逐字鎖定鐵律</strong>」打包——禁止 AI 改動任何一字，只沿用原曲音樂分析配出 <code>Styles</code>、<code>Exclude Styles</code> 與段落動態標籤；自動偵測現成歌詞語系（華語／台語／英／韓／日），就算原曲是純樂器也會自動轉為人聲編曲並移除擋人聲的排除詞。</li>
+              <li><strong>3. 將現成歌詞輕修後使更合拍</strong>：保留 85% 以上原詞與金句，僅針對嚴重搶拍、高音閉口母音或台語入聲倒字做極小幅度對拍建議，並於結果附上「原句 → 建議對拍句」對照表由作者決定取捨。</li>
+            </ol>
+            <p style="margin-top:4px;font-size:0.82rem;"><strong>預設勾選、右上角雙捷徑與語系防呆</strong>：指令包底部的 4 項附加選項（<code>Styles</code> 尾端加動態走向句、1:1 封面＋16:9 縮圖 Prompt、MV 分鏡＋短影音建議、緊湊壓縮 JSON）<strong>內定皆為空白（未勾選）</strong>；卡片右上角提供「<strong>複製指令包</strong>」（免滑到底即可複製）與「<strong>重置本輪主題／轉折</strong>」（兩段防誤觸確認，4 秒內再按一次才清空）。若參考音檔為純樂器／自然環境音（語系為 <code>None</code>）但處於自動對齊模式，系統會自動依素材本或新歌主題推斷目標語言，避免輸出 <code>目標語言：None</code>。</p>
+          </div>
+          <h4>現成歌詞設定與快捷段落標籤（模式 2／3 專屬）</h4>
+          <ul>
+            <li><strong>歌名與人聲聲線覆寫（v52-r12 擴充至 26 種聲線）</strong>：可自訂「這首歌的歌名」與「演唱人聲覆寫」——除了基礎流行男女聲／對唱／說唱，已新增 <strong>10 種 Suno 常用特色聲線</strong>（氣聲耳語、靈魂藍調、城市流行、假音轉音、沙啞搖滾、低沉敘事、史詩大合唱、電音聲碼器、口白朗誦、戲曲／歌劇）、<strong>5 種福音／敬拜詩班與齊唱</strong>（黑人福音詩班、現代敬拜領唱、傳統聖詩四部合唱、福音靈魂男女對唱、會眾齊唱感）與 <strong>5 種高辨識度福音／敬拜獨唱</strong>（南美／黑人福音女聲爆發獨唱、午夜禱告女聲獨唱、泥土福音男聲獨唱、敬拜現場男聲獨唱、大教堂聖詩獨唱），當原曲是純樂器或想更換演唱聲線時特別實用。</li>
+            <li><strong>貼字與檔案匯入</strong>：可直接貼上歌詞或匯入 <code>.txt</code> / <code>.md</code> / <code>.docx</code> 歌詞檔（自動帶入檔名為歌名），即時顯示字元數、行數、段落數與是否超過 2,800 字元 <code>Extend</code> 門檻；內容會自動暫存於瀏覽器 <code>IndexedDB</code>。</li>
+            <li><strong>快捷標籤列與 8 套曲風音樂架構模板</strong>：歌詞框上方提供 8 套常用段落音樂架構下拉選單、「<strong>將樂曲加長到3.5分</strong>」、「<strong>Part 1 / Part 2 Extend</strong>」與各段落標籤一鍵插入，整理完即可複製指令包交給 ChatGPT／Gemini 精細配出 Suno v6 <code>Styles</code> 與動態標籤。</li>
+          </ul>
+          <h4>Suno 常用段落標籤速查表（Metatags｜亦可在「現成歌詞區」上方一鍵插入）</h4>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>段落角色</th><th>常用標籤寫法</th><th>用途／避坑提醒</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><strong>開場</strong></td><td><code>[Intro | soft ambient opening]</code></td><td>鋪氛圍與定調性；純過門不唱字可留空</td></tr>
+                <tr><td><strong>主歌</strong></td><td><code>[Verse 1 | intimate vocal]</code></td><td>敘事與具體物件；<code>Verse 2</code> 建議加編曲推進</td></tr>
+                <tr><td><strong>導歌</strong></td><td><code>[Pre-Chorus | rising tension]</code></td><td>拉高音區或節奏密度，替副歌蓄力</td></tr>
+                <tr><td><strong>副歌</strong></td><td><code>[Chorus | full band lift]</code></td><td>核心 Hook 與情緒釋放點（注意拼法是 Chorus）</td></tr>
+                <tr><td><strong>橋段</strong></td><td><code>[Bridge | drums drop out]</code></td><td>抽鼓、轉和弦或換視角，製造對比</td></tr>
+                <tr><td><strong>間奏／獨奏</strong></td><td><code>[Instrumental Solo]</code> / <code>[Interlude]</code></td><td>留給樂器表現空間，勿塞長段歌詞</td></tr>
+                <tr><td><strong>最終副歌</strong></td><td><code>[Final Chorus | emotional peak]</code></td><td>全曲最高張力收束，可搭升調或疊和聲</td></tr>
+                <tr><td><strong>尾奏與結尾</strong></td><td><code>[Outro | fade out]</code> / <code>[End]</code></td><td>收斂淡出；<code>[End]</code> 放最末行助於俐落收尾</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <h4>短歌詞撐到 3.5 分鐘：兩段式 Extend 接力檢查清單</h4>
+          <div class="manual-box ok">
+            <ul>
+              <li><strong>單次硬撐容易偏短或鬼打牆</strong>：短歌詞建議改用「<strong>兩段式 Extend</strong>」：Part 1（約 <code>1:45–2:00</code>，尾端<strong>不放</strong> <code>[End]</code>），再用 Extend 接 Part 2（補器樂獨奏、橋段、重複副歌與 <code>[End]</code>，拉到約 <code>3:30</code>）。</li>
+              <li><strong>用器樂段與慢速延音撐時間</strong>：可點現成歌詞區上方的「<strong>將樂曲加長到3.5分</strong>」一鍵補入 <code>[Intro]</code>、<code>[Instrumental Solo]</code>、<code>[Interlude]</code> 與 <code>[Outro]</code>；並於 <code>Styles</code> 加上 <code>slow tempo, spacious arrangement, long sustained vowels</code> 讓每句留白更舒展。</li>
+              <li><strong>避開踩雷</strong>：不要在歌詞框寫「唱 3 分鐘」；若尾段開始走調或重複，提早切回 <code>[Outro]</code>＋<code>[End]</code> 再用 Extend 修補更省額度。</li>
+            </ul>
+          </div>
+          <h4>作詞靈感素材本（常駐嚴格溯源 ＋ 單輪整合 ＋ 雙軌附件）</h4>
+          <ul>
+            <li><strong>常駐嚴格溯源模式與開合狀態記憶</strong>：已內定鎖定啟用並精簡版面——歌詞中的具體物件、場景細節、核心觀點與語氣詞彙，至少 <strong>70% 以上</strong>直接取材或轉化自勾選的文字卡／附件卡（<code>[S1]</code> 等來源對照表僅列於 <code>(F)</code> 自檢區，嚴禁寫入 <code>Lyrics</code>）。素材本的展開／收合狀態亦會自動記憶於瀏覽器 <code>IndexedDB</code>，重整頁面後維持你的習慣。</li>
+            <li><strong>預設單輪整合（免兩輪來回）</strong>：把文字貼上或匯入檔案並勾選後，直接點下方「<strong>交給 ChatGPT / Gemini 生成 Suno v6 指令包</strong>」即可（已預設勾選「<strong>單輪整合煉金</strong>」），AI 會在同一輪回覆先輸出 <code>(0) 素材快速煉金摘要</code>（具體感官畫面、副歌 Hook 候選與情緒轉折），緊接著直接產出 <code>(A)–(F)</code> 完整 Suno v6 詞曲方案；就算忘按「新增至素材本」，點複製指令包時也會自動收編文字。</li>
+            <li><strong>小檔瀏覽器直讀 ＋ 大檔／PDF 自動轉「📎 外部附件卡」</strong>：手動貼上文字、小 <code>.txt</code> / <code>.md</code>（≤100 KB，內建 UTF-8／Big5 防亂碼解碼）與小 <code>.docx</code>（≤250 KB）由瀏覽器離線直接讀成<strong>文字卡</strong>（0 上傳）；<code>.pdf</code>、超大檔或無法解析的 Word 檔 0 秒轉成輕量<strong>「📎 外部附件卡」</strong>，並在生成指令包上方顯示「待夾帶實體檔案核對清單」。</li>
+            <li><strong>進階/可選填：素材精煉工坊（10項 Suno 修改方向或體檢建議 隨機產生歌詞/指定歌詞＋不覆蓋現成歌詞）</strong>（預設收合、選用展開）：提供 10 項修改方向與體檢建議下拉選單；「<strong>網頁版 AI 調整結果輸出格式：</strong>」預設為「<strong>1. 純文字好讀版</strong>」（亦可切換 JSON 或雙段版），點選「<strong>複製煉金 Prompt（交給網頁版 AI）</strong>」貼給 ChatGPT／Gemini 即可免 JSON <strong>直接產生完整歌詞</strong>與調整摘要。勾選「<strong>已有調整結果時，將上方內容視為「修改指令」迭代修訂目前結果（不勾則放棄目前這份已經產出的結果，回到原始素材「砍掉重練」）</strong>」可在現有結果上局部微調，取消勾選則放棄舊稿、回到原始素材從頭重練；完成後點「<strong>貼回網頁版調整結果（JSON／純文字）</strong>」即可解析並一鍵下載 <code>.txt</code>、複製歌詞或帶入「現成歌詞配樂區」。</li>
+          </ul>
+        </section>
+
+        <!-- 第 5 章：高保真還原 Prompt 與 Suno 成品回測實驗室 -->
+        <section class="manual-sec" data-manual-sec="fidelity">
+          <h3>五、高保真還原測試套件（端對端三環節實測閉環）</h3>
+          <p>位於「Suno AI 專區」下方「<strong>測試上傳樂曲的分析與還原能力</strong>」卡片，專為實測「上傳原曲 → Gemini／本機 DSP → ChatGPT／Gemini → Suno v6」整條管線的還原極限而設計（全程版權安全：零真實藝人名、不抄寫原詞）。</p>
+          <div class="manual-box ok">
+            <strong>完整端對端測試 4 步驟（v41 全面升級）</strong>
+            <ol>
+              <li><strong>高訊噪比全息藍圖 ＋ 5 維度衝突仲裁</strong>：自動去冗餘並融合 Gemini Pro 專欄（逐段和弦／樂器進出差分／細部唱腔／母帶殘響）與 MIR v4 實測（HPSS、16 格鼓組、YIN 音域樂句、SSM 曲式），透過 <strong>5 維度衝突仲裁＋零矛盾詞彙檢核</strong>與前端<strong>預編譯前 160 字元黃金權重骨幹＋動態 Exclude</strong>，杜絕標籤稀釋與詞彙打架。</li>
+              <li><strong>三軌策略（Track A / B / C）＋ 支援本頁 SSE 一鍵直出</strong>：可切換「雙平台通用／ChatGPT／Gemini」複製貼去外部 AI，或直接點擊「<strong>⚡ 用 API Key 本頁直出還原包</strong>」以 SSE 串流在本頁產出 <strong>Track A（濃縮鎖定）／Track B（全景細節）／Track C（結構動態）</strong>、Exclude 與 Lyrics（可選勾選帶入現成歌詞），並單鍵「<strong>送入回測 R1</strong>」。</li>
+              <li><strong>進入 Suno 歸因測試</strong>：鎖定 <code>v6</code> 與 <code>Variety = 0</code>，含詞曲可先開 <code>Instrumental ON</code> 測純編曲音色，再關 <code>OFF</code> 放入 Lyrics 跑 Track A／B／C 對照。</li>
+              <li><strong>8 維度 MIR v4 深度雷達回測 ＋ 多輪追蹤 ＋ 最小差分 Diff Patch</strong>：將 Suno MP3／WAV 上傳至「<strong>Suno 成品回測實驗室</strong>」（0 費用），除原曲 (A) vs Suno (B) 試聽與 6 頻段差值外，升級為 <strong>8 維度 0–100 雷達</strong>（新增 <strong>HPSS 打擊織度、16 格鼓組矩陣與搖擺、YIN 音域與副歌跳升</strong>），自動記錄 <code>R1 → R2 → R3</code> 收斂軌跡，並產出含 <code>[-] → [+]</code> 精準補丁與滑桿建議的下一輪 Diff Patch。</li>
+            </ol>
+          </div>
+        </section>
+
+        <!-- 第 6 章：AI 影音配樂、手機操作與排錯 -->
+        <section class="manual-sec" data-manual-sec="faq">
+          <h3>六、AI 影音配樂專區、手機操作技巧與常見問題排解</h3>
+          <div class="manual-box deevid">
+            <strong>AI 影音配樂專區（DeeVid 等工具適用）</strong>
+            <p>所有標籤皆已自動清除中括號與多餘符號，提供「純淨風格標籤（逗號串）」、「曲風與情緒」、「樂器與人聲」、「速度／拍號／調性」、「單框整合英文提示詞」、「負面排除標籤」及「分欄段落指令塊」，皆可單鍵複製並依畫面節奏貼入影音配樂平台。</p>
+          </div>
+          <h4>手機（iPhone／Android）順手操作建議</h4>
+          <ul>
+            <li><strong>頂部與分頁橫向滑動</strong>：最上列「<code>? 操作手冊</code> ＋ 暖沙／星夜／高對比」、結果區的 5 個彩色分頁與手冊章節列在窄螢幕下可流暢橫向滑動，不跑版、不擠壓文字；收合時的「<strong>展開工作區 ↓</strong>」在手機上會自動延伸為滿寬按鈕方便單手點擊。</li>
+            <li><strong>本機檔案匯入</strong>：iOS Safari 可從「檔案」App 直接選取 MP3 / M4A / WAV 音檔與 <code>.txt</code> / <code>.docx</code> / <code>.pdf</code> 歌詞素材。</li>
+            <li><strong>單手快速操作與防誤觸</strong>：在「Suno AI 專區」右上角可直接點「<strong>複製指令包</strong>」免滑到底；「<strong>重置本輪主題／轉折</strong>」採 4 秒兩段確認防誤刪；素材本收合後會自動記住狀態，大幅節省手機畫面空間。</li>
+            <li><strong>資料保存與備份</strong>：所有偏好設定、素材本與現成歌詞皆自動儲存在瀏覽器 <code>IndexedDB</code>；若素材很多建議定期使用「匯出素材本 .json」或「下載 .json」備份。</li>
+          </ul>
+          <h4>常見問題與錯誤排解</h4>
+          <ul>
+            <li><strong>重整（Reload）後第 3 區畫面收合看不見？</strong>：這是預設的收合省空間狀態。只要點選步驟 2 下方的「<strong>展開工作區 ↓</strong>」按鍵（或頂部「3 結果與匯出」）即可立刻展開；要匯入舊檔則直接點步驟 1 右上角「<strong>上傳 .json 分析檔</strong>」。先前儲存的設定、素材本與現成歌詞都保留在本機不會遺失。</li>
+            <li><strong>HTTP 429（配額或速率超限）</strong>：免費層每日請求額度（RPD）通常於太平洋時間午夜重置（台灣冬季約 16:00、夏季約 15:00）。請等待冷卻結束、改選 <code>gemini-3.5-flash-lite</code>，或開啟「重點段落切片」。</li>
+            <li><strong>HTTP 401 / 403（金鑰權限錯誤）</strong>：確認貼上的 <code>AIza...</code> 金鑰前後無多餘空白、Google AI Studio 專案已啟用 Generative Language API，且未設定封鎖目前網址的 HTTP Referrer 限制。</li>
+            <li><strong>HTTP 404（找不到模型）</strong>：若選到付費層模型但實際使用免費專案 Key，請改切「2. 有 Gemini API 免費 Key」並使用 <code>gemini-4-hydrogen</code>。</li>
+            <li><strong>The specified schema produces a constraint that has too many states for serving（v52-r8 已修正）</strong>：與音檔切片長短（如只選 5 秒）無關，而是舊版付費層 Pro Schema 狀態數過多觸發 API 限制。v52-r8 起已精簡 <code>PAID_TIER_PRO_SCHEMA</code>（移除多餘 <code>propertyOrdering</code>、欄位描述與 <code>maxItems</code>），並內建三階自動降級梯隊（<code>pro_lean</code> → <code>paid_compact</code> → <code>json_mime_only</code>），避免再次報錯。</li>
+            <li><strong>finishReason: MAX_TOKENS（防截斷與 0 Token 自動救援）</strong>：v40 已將免費／付費層輸出天花板放寬至 <strong>16,384 / 32,768 tokens</strong>（只算實耗、不增費用），並以 <code>thinkingLevel: LOW</code> 鎖住思考、合併重複情緒陣列、採單行管線歌詞音樂架構與 Suno 優先順序；若極端長曲仍觸及尾端截斷或重複迴圈，系統會自動啟用 <strong>SSE 迴圈熔斷＋0 Token JSON 救援引擎＋MIR v4 補全</strong>，直接呈現完整可用的結果不浪費額度。</li>
+            <li><strong>GitHub Pages 更新後畫面還是舊版</strong>：因瀏覽器快取，請按 <code>Ctrl+Shift+R</code>（Mac 為 <code>Cmd+Shift+R</code>）強制重新整理，或在手機上關閉分頁後重新開啟網址。</li>
+          </ul>
+        </section>
+      </div>
+
+      <div class="manual-foot">
+        <span>提示：按鍵盤 <code>Esc</code> 或點擊視窗外側即可關閉手冊</span>
+        <button type="button" id="closeManualFooterBtn" class="primary sm">開始使用工作站</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 免 Key 網頁版 AI 分析樂曲與離線微調視窗（v35） -->
+  <div id="offlineModal" class="manual-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="offlineModalTitle">
+    <div class="manual-dialog offline-modal-dialog">
+      <div class="manual-head">
+        <div class="manual-head-left">
+          <h2 id="offlineModalTitle">免 Key 網頁版 AI 分析樂曲與離線偏好微調</h2>
+          <span class="hint">零 API 費用 · 一鍵打包指令貼給網頁版 Gemini／ChatGPT，把回覆整段貼回來即可還原完整儀表板</span>
+        </div>
+        <div class="manual-head-actions">
+          <button type="button" id="closeOfflineModalBtn" class="sm danger" aria-label="關閉免 Key 分析樂曲視窗">關閉 ✕</button>
+        </div>
+      </div>
+
+      <div id="offlineModalBody" class="manual-body">
+        <div id="offlineModalError" class="alert err hidden" style="margin:0;"></div>
+
+        <!-- 區塊 A：網頁版 AI 分析樂曲與貼回 -->
+        <div class="offline-modal-sec">
+          <h3>一、網頁版 AI 深度分析樂曲（免申請 API Key）</h3>
+          <div class="form-grid">
+            <div class="field full">
+              <div class="action-row" style="margin-top: 0;">
+                <button id="exportPromptBtn" type="button" class="primary sm">一鍵打包：請網頁版 AI 幫忙分析這首歌</button>
+                <button id="copyExportedBtn" type="button" class="sm">複製下方文字</button>
+              </div>
+              <textarea id="exportedPromptArea" readonly placeholder="點擊上方按鈕後，這裡會產生可直接連同音檔貼到 Gemini / ChatGPT 網頁版的完整指令與格式規格..."></textarea>
+            </div>
+            <div class="field full">
+              <label for="pasteJsonInput">把 Gemini／ChatGPT 算好的分析整段貼回來</label>
+              <textarea id="pasteJsonInput" placeholder='直接整段貼上網頁版 AI 回覆（含 ```json ... ``` 或對話文字也沒關係，系統會自動過濾）'></textarea>
+              <div class="action-row" style="margin-top: 8px;">
+                <button id="applyPastedJsonBtn" type="button" class="primary sm">解析並套用進第 3 區儀表板</button>
+                <button id="modalUploadJsonTriggerBtn" type="button" class="sm">上傳 .json 分析檔</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 區塊 B：本機 DSP 離線偏好微調 -->
+        <div class="offline-modal-sec">
+          <h3>二、本機離線 DSP 偏好微調（不透過外部 AI 時使用）</h3>
+          <div class="offline-tune-grid" style="margin-bottom:0;">
+            <div class="field">
+              <label for="offLangSelect">目標語言（離線音樂架構提示）</label>
+              <select id="offLangSelect">
+                <option value="auto">自動／未指定</option>
+                <option value="zh-TW">繁體華語（Mandarin）</option>
+                <option value="nan-TW">台語（Taiwanese Hokkien）</option>
+                <option value="en">英語（English）</option>
+                <option value="ko">韓語（K-Pop / Korean）</option>
+                <option value="ja">日語（J-Pop / Japanese）</option>
+                <option value="instrumental">純樂器（Instrumental）</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="offVocalSelect">人聲類型偏好（選填）</label>
+              <select id="offVocalSelect">
+                <option value="auto">自動依聲學判斷</option>
+                <option value="female_warm">溫暖女中低音</option>
+                <option value="female_clear">清亮女高音</option>
+                <option value="male_warm">沉穩男聲</option>
+                <option value="male_bright">明亮男聲 / 搖滾</option>
+                <option value="duet">男女對唱 / 和聲</option>
+                <option value="rap">說唱 / 饒舌</option>
+                <option value="instrumental">無人聲純音樂</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="offGenreSelect">曲風傾向覆寫（選填）</label>
+              <select id="offGenreSelect">
+                <option value="auto">自動依 DSP 聲學推論</option>
+                <option value="ballad">抒情慢歌 Ballad</option>
+                <option value="pop">流行 Pop / City Pop</option>
+                <option value="rock">搖滾 / 樂團 Rock</option>
+                <option value="electronic">電音 / 舞曲 Electronic</option>
+                <option value="hiphop">嘻哈 / R&amp;B / Trap</option>
+                <option value="acoustic">民謠 / 木吉他 Acoustic</option>
+                <option value="cinematic">電影配樂 / 交響 Cinematic</option>
+              </select>
+            </div>
+            <div class="field full" style="display:flex;flex-direction:row;flex-wrap:wrap;gap:8px;align-items:center;">
+              <button id="recomputeOfflineBtn" type="button" class="primary sm">套用設定並秒速更新離線分析</button>
+              <span class="hint">沿用本機 DSP 快取（免重解碼），立刻更新第 3 區的 Suno / AI 影音配樂提示詞與歌詞音樂架構。</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="manual-foot">
+        <span>提示：套用結果後會自動關閉並展開第 3 區；按 <code>Esc</code> 或點擊視窗外側也可關閉</span>
+        <button type="button" id="closeOfflineModalFooterBtn" class="sm">關閉視窗</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script>/*bundle*/</script>
+</body></html>

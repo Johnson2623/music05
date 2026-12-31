@@ -1,0 +1,22 @@
+<section id="deck" hidden aria-label="音訊編輯器">
+ <div class="deckhead"><strong id="trackName"></strong><span id="trackInfo"></span></div>
+ <div id="waveViewport"><div id="waveBody">
+ <div id="chapters"></div><canvas id="wave" role="slider" tabindex="0" aria-label="播放位置，左右鍵移動五秒" aria-valuemin="0"></canvas>
+ <div id="region"></div><div id="needle"></div></div></div>
+ <div class="tools">
+ <span id="positionInfo">載入波形中…</span>
+ <button id="zMinus" aria-label="縮小波形">−</button><output id="mag">1×</output><button id="zPlus" aria-label="放大波形">＋</button>
+ <button id="repeatRange">循環選區</button><button id="clearRange">清除選區</button>
+ <button id="rangeSlice" class="advanced">設為 AI 切片</button><button id="undoCut" class="advanced">復原分界</button>
+ </div>
+ <div class="deckhint">點選波形跳轉，拖曳選取 A–B。<span class="advanced">拖曳段落間的橙色分界可同步修改時間軸與匯出。</span></div>
+ <div id="transport">
+ <button id="toWave" title="回到波形"><span id="playingPart">回到波形</span></button>
+ <button id="prev10" aria-label="倒退十秒">−10</button>
+ <button id="playToggle" aria-label="播放">▶</button>
+ <button id="next10" aria-label="前進十秒">+10</button>
+ <output id="timecode">00:00 / 00:00</output>
+ <input type="range" id="scrub" aria-label="播放進度" min="0" value="0" step=".01">
+ <select id="rate" aria-label="播放速度"><option value=".5">0.5×</option><option value=".75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="2">2×</option></select>
+ </div>
+</section>

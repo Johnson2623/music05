@@ -1,0 +1,13 @@
+{
+  "name": "song-studio",
+  "version": "5.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "npm run build && python3 regression.py"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
+}

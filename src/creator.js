@@ -1,0 +1,206 @@
+import {state,$} from './state.js'
+import {GEMINI_API_BASE} from './config.js'
+const box=document.createElement('section')
+box.id='composer'
+box.hidden=true
+$('quickTabs').after(box)
+box.innerHTML=`
+<header><div><small>STUDIO 05　/　CREATE</small><h2>AI 智慧創作中心</h2></div><button id="close5">收合 ↑</button></header>
+<div class="ref5"><b>原曲分析 · 唯讀</b>　<span id="ref5"></span> <button id="take5">帶入速度與調性</button></div>
+<div class="bar5"><button data-slot="0">A　木吉他民謠</button><button data-slot="1">B　流行樂團</button><button data-slot="2">C　電影配樂</button></div>
+<div class="split5"><div>
+<h3>01　目標創作</h3>
+<label>主題與情緒走向<input data-f="idea" placeholder="例如 清晨出發，從孤獨走向希望"></label>
+<div class="pair5"><label>速度 BPM<input data-f="tempo" type="number" min="30" max="300"></label><label>調性<input data-f="key"></label></div>
+<label>曲風與樂器<input data-f="style"></label>
+<div class="pair5"><label>演唱<select data-f="voice"><option>Soft lead vocal</option><option>Powerful lead vocal</option><option>Duet</option><option>Instrumental</option></select></label><label>排除風格<input data-f="exclude"></label></div>
+<label>段落與編曲 · 每行一段，填寫名稱、小節和指示<textarea rows="5" data-f="form"></textarea></label>
+<div class="bar5"><button id="pull5">讀取 Suno 專區歌詞</button><button id="align5">依歌詞標籤排列</button></div>
+<label>歌詞 · 用 [Verse]、[Chorus] 等標記分段<textarea rows="6" data-f="words" placeholder="[Verse]"></textarea></label>
+</div><div>
+<h3>02　Suno 提示詞</h3>
+<label>Styles · 可直接修改<textarea rows="4" id="style5"></textarea></label>
+<div class="bar5"><button data-copy="style5">複製 Styles</button><button id="reset5">恢復自動組合</button><span id="count5"></span></div>
+<label>Lyrics · 依編曲組合<textarea rows="7" readonly id="lyrics5"></textarea></label>
+<div class="bar5"><button data-copy="lyrics5">複製 Lyrics</button><button id="neg5">複製排除風格</button></div>
+<div id="check5" role="status"></div>
+<h3>03　影音配樂</h3>
+<div class="bar5"><label>載入影片<input type="file" accept="video/*" id="movie5"></label><label>試配音樂<input type="file" accept="audio/*" id="music5"></label></div>
+<video id="vid5" controls playsinline muted hidden></video><audio id="aud5"></audio>
+<div class="bar5"><button id="cue5">＋ 標記播放位置</button><span id="duration5">影片預設靜音</span></div>
+<label>畫面與音樂提示 · 每行填秒數及事件<textarea rows="3" data-f="cues" placeholder="0 空景，鋼琴淡入&#10;12 人物現身，加入弦樂"></textarea></label>
+</div></div>
+<label>AI 編曲與配樂指令 · 僅含目前版本<textarea rows="5" readonly id="brief5"></textarea></label>
+<div class="bar5"><button data-copy="brief5">複製完整指令</button><button id="ai5" class="primary">Gemini 配樂建議</button><button id="export5">匯出三版 JSON</button><span id="save5"></span></div>
+<p class="hint">各版文字自動保存在此瀏覽器。影片與試配音樂共用，僅供本機預覽。Gemini 會在確認後傳送上方文字，可能產生費用。</p>
+<pre id="reply5"></pre>`
+const storage='studio.creator.v5'
+const presets=[
+ ['Acoustic folk, fingerpicked guitar, warm cello',82,'G major','Soft lead vocal','heavy drums','Intro 4 guitar\nVerse 8 intimate\nChorus 8 add cello\nOutro 4 fade'],
+ ['Anthemic pop, electric guitar, live drums',118,'D major','Powerful lead vocal','distortion','Verse 8 sparse\nPre-Chorus 4 build\nChorus 8 full band\nBridge 4 breakdown\nChorus 8 lift'],
+ ['Cinematic ambient, felt piano, orchestral strings',72,'A minor','Instrumental','vocals','Intro 4 stillness\nBuild 8 rising strings\nClimax 8 orchestra\nOutro 4 resolve']
+]
+let drafts=presets.map(([style,tempo,key,voice,exclude,form])=>({style,tempo:String(tempo),key,voice,exclude,form,words:'',idea:'',cues:'',custom:null,reply:''}))
+try{
+ const saved=JSON.parse(localStorage.getItem(storage))
+ if(saved?.length===3&&drafts.every((d,i)=>Object.keys(d).every(k=>typeof saved[i]?.[k]==='string'||k==='custom'&&saved[i]?.[k]===null))) drafts=saved
+}catch{}
+let index=0
+try{index=[0,1,2].includes(+localStorage.getItem(storage+'.active'))?+localStorage.getItem(storage+'.active'):0}catch{}
+const current=()=>drafts[index]
+const fields=[...box.querySelectorAll('[data-f]')]
+const ref=()=>state.lastResult?.track_overview
+function refresh(){
+ const r=ref()
+ $('ref5').textContent=r?[r.duration_mmss,r.estimated_bpm?r.estimated_bpm+' BPM':'速度待確認',r.estimated_key,r.genre_primary].filter(Boolean).join(' · '):'尚無報告，可直接創作'
+ $('take5').disabled=!r
+}
+function parse(d){
+ const parts=[],warning=[]
+ for(const line of d.form.split('\n').filter(x=>x.trim())){
+  const m=line.trim().match(/^(.+?)\s+(\d+)(?:\s+(.*))?$/)
+  if(!m||+m[2]<1||+m[2]>256){warning.push('請修正段落 '+line);continue}
+  parts.push({name:m[1],bars:+m[2],note:m[3]||''})
+ }
+ const blocks=[]
+ for(const line of d.words.split('\n')){
+  const tag=line.trim().match(/^\[([^\]]+)\]$/)
+  if(tag)blocks.push({name:tag[1],lines:[]})
+  else if(blocks.length)blocks.at(-1).lines.push(line)
+  else if(line.trim())blocks.push({name:'Verse',lines:[line]})
+ }
+ return {parts,blocks,warning}
+}
+const match=(a,b)=>a.name.trim().toLowerCase()===b.name.trim().toLowerCase()
+function compose(d){
+ const {parts,blocks,warning}=parse(d)
+ const inst=d.voice==='Instrumental'
+ const valid=+d.tempo>=30&&+d.tempo<=300
+ if(!valid)warning.push('速度請填 30–300')
+ if(!parts.length)warning.push('請加入編曲段落')
+ const seconds=valid?Math.round(parts.reduce((s,p)=>s+p.bars,0)*240/d.tempo):0
+ const styles=d.custom??[d.style,d.idea,valid?d.tempo+' BPM':'',d.key,d.voice].filter(Boolean).join(', ')
+ if(styles.length>1000)warning.push('Styles 偏長，請確認平台限制')
+ if(inst&&d.words.trim())warning.push('純配樂已保留草稿並略過歌詞')
+ const lyrics=parts.map(p=>{
+  const i=blocks.findIndex(b=>match(p,b))
+  const lines=inst||i<0?[]:blocks.splice(i,1)[0].lines
+  if(lines.filter(x=>x.trim()).length>p.bars)warning.push(p.name+' 歌詞較密')
+  if(!inst&&!lines.join('').trim()&&/verse|chorus|主歌|副歌/i.test(p.name))warning.push(p.name+' 尚缺歌詞')
+  return '['+[p.name,p.bars+' bars',p.note].filter(Boolean).join(' · ')+']\n'+lines.join('\n')
+ }).join('\n\n')
+ if(!inst&&blocks.length)warning.push('未配對歌詞未輸出，請依標籤排列或補段落 '+blocks.map(x=>x.name).join('、'))
+ let prev=-1
+ for(const line of d.cues.split('\n').filter(x=>x.trim())){
+  const m=line.trim().match(/^(\d+(?:\.\d+)?)\s+.+/)
+  if(!m||+m[1]<=prev)warning.push('請依時間遞增填寫秒數及事件')
+  else {prev=+m[1];if(prev>seconds)warning.push('標記超出編曲估計長度')}
+ }
+ if(prev>video.duration)warning.push("標記已超過影片長度")
+ const brief=['請設計原創配樂，以繁體中文提供分段樂器、動態與轉場建議，另給英文 Suno Styles。保留所附歌詞，不補寫歌詞。','主題 '+d.idea,'Styles: '+styles,'Exclude: '+d.exclude,'4/4 · '+seconds+' s',lyrics,video.duration?'影片長度 '+video.duration.toFixed(1)+' 秒，依此調整段落長度':'','畫面時間點（秒）',d.cues].join('\n')
+ return {styles,lyrics,seconds,brief,warning}
+}
+const video=$('vid5'),audio=$('aud5')
+function render(){
+ const d=current(),r=compose(d)
+ for(const f of fields)if(f.value!==d[f.dataset.f])f.value=d[f.dataset.f]
+ for(const b of box.querySelectorAll('[data-slot]'))b.setAttribute('aria-pressed',+b.dataset.slot===index)
+ $('style5').value=r.styles
+ $('count5').textContent=r.styles.length+' 字 · '+(d.custom===null?'自動':'手動鎖定')
+ $('lyrics5').value=r.lyrics
+ $('brief5').value=r.brief
+ if(video.duration)r.warning.push('與影片相差 '+(r.seconds-video.duration).toFixed(1)+' 秒')
+ $('check5').textContent=['4/4 預估 '+r.seconds+' 秒',...r.warning].join('　·　')
+ $('reply5').textContent=d.reply
+ try{localStorage.setItem(storage,JSON.stringify(drafts));localStorage.setItem(storage+'.active',index);$('save5').textContent='已存於本機'}catch{$('save5').textContent='儲存失敗，請匯出'}
+}
+function edit(values){Object.assign(current(),values,{reply:''});render()}
+for(const f of fields)f.oninput=()=>edit({[f.dataset.f]:f.value})
+$('style5').oninput=e=>edit({custom:e.target.value})
+$('reset5').onclick=()=>edit({custom:null})
+$('create5').onclick=()=>{
+ box.hidden=false;refresh();render();box.scrollIntoView({block:'start'})
+}
+$('close5').onclick=()=>{video.pause();box.hidden=true;$('create5').focus()}
+$('take5').onclick=()=>{
+ const r=ref()
+ if(!r)return
+ const values={}
+ if(+r.estimated_bpm>0)values.tempo=String(r.estimated_bpm)
+ if(r.estimated_key&&!/待確認|unknown/i.test(r.estimated_key))values.key=r.estimated_key.split('（')[0]
+ edit(values)
+}
+$('pull5').onclick=()=>{
+ const words=$('userLyricsInput').value
+ if(!words.trim())return alert('Suno 專區還沒有歌詞')
+ if(!current().words||confirm('取代目前版本的歌詞？'))edit({words})
+}
+$('align5').onclick=()=>{
+ const {parts,blocks}=parse(current())
+ if(!blocks.length)return alert('請先輸入歌詞')
+ if(!confirm('依照歌詞重排編曲，會移除沒有歌詞標籤的段落。繼續嗎？'))return
+ edit({form:blocks.map(b=>{
+  const i=parts.findIndex(p=>match(b,p))
+  const p=i<0?null:parts.splice(i,1)[0]
+  return [b.name,p?.bars||Math.max(4,Math.ceil(b.lines.length/4)*4),p?.note].filter(Boolean).join(' ')
+ }).join('\n')})
+}
+async function copy(text){
+ try{await navigator.clipboard.writeText(text);$('save5').textContent='已複製'}
+ catch{prompt('請手動複製',text)}
+}
+$('neg5').onclick=()=>copy(current().exclude)
+box.onclick=e=>{
+ const {slot,copy:id}=e.target.dataset
+ if(slot!==undefined){index=+slot;render()}
+ if(id)copy($(id).value)
+}
+$('export5').onclick=()=>{
+ const a=document.createElement('a')
+ a.href=URL.createObjectURL(new Blob([JSON.stringify(drafts.map(d=>({...d,...compose(d)})),null,2)],{type:'application/json'}))
+ a.download='studio-5-drafts.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
+}
+for(const [id,media] of [['movie5',video],['music5',audio]]){
+ $(id).onchange=e=>{
+  const f=e.target.files[0];if(!f)return
+  video.pause();audio.pause()
+  if(media.src)URL.revokeObjectURL(media.src)
+  media.src=URL.createObjectURL(f)
+  video.hidden=!video.src
+ }
+ media.onerror=()=>$('duration5').textContent='瀏覽器無法解碼，請更換檔案'
+}
+video.onloadedmetadata=()=>{$('duration5').textContent='影片 '+video.duration.toFixed(1)+' 秒';render()}
+function sync(){
+ if(!audio.readyState||!video.src)return
+ if(Math.abs(audio.currentTime-video.currentTime)>.18)audio.currentTime=Math.min(audio.duration,video.currentTime)
+ if(!video.paused&&audio.paused&&video.currentTime<audio.duration)audio.play().catch(()=>$('duration5').textContent='請重新按影片播放鍵')
+}
+video.onplay=video.onseeked=audio.onloadedmetadata=sync
+video.ontimeupdate=()=>{if(!video.paused)sync()}
+video.onpause=video.onwaiting=()=>audio.pause()
+video.onplaying=sync
+video.onratechange=()=>audio.playbackRate=video.playbackRate
+$('cue5').onclick=()=>{
+ edit({cues:[current().cues.trim(),video.currentTime.toFixed(2)+' '].filter(Boolean).join('\n')})
+ const f=box.querySelector('[data-f=cues]');f.focus();f.setSelectionRange(f.value.length,f.value.length)
+}
+$('ai5').onclick=async()=>{
+ const key=state.apiKey.trim(),model=state.modelId
+ if(!key||!model)return alert('請先在分析設定選擇 Gemini 模型並輸入 API Key')
+ if(!confirm('將目前完整指令（含已配對歌詞和時間點）送交 '+model+'，可能計費。繼續嗎？'))return
+ const d=current(),text=compose(d).brief,button=$('ai5')
+ button.disabled=true;button.textContent='正在產生建議…'
+ try{
+  const res=await fetch(GEMINI_API_BASE+'/v1beta/models/'+encodeURIComponent(model)+':generateContent',{
+   method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},
+   body:JSON.stringify({contents:[{role:'user',parts:[{text}]}]}),signal:AbortSignal.timeout(65000)
+  })
+  if(!res.ok)throw Error()
+  const reply=(await res.json()).candidates?.[0]?.content?.parts?.map(p=>p.text).join('\n')
+  if(!reply)throw Error()
+  if(compose(d).brief===text){d.reply=reply;render()}else alert('草稿已變更，請重新產生建議')
+ }catch{alert('未取得 Gemini 建議，請檢查模型、金鑰、網路及額度')}
+ finally{button.disabled=false;button.textContent='Gemini 配樂建議'}
+}
+document.addEventListener('studio-report',refresh)
