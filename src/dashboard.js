@@ -90,7 +90,6 @@ import { renderBenchmarkLabHtml } from './benchmark.js';
       function renderEmptyDashboardPlaceholders() {
         if (state.lastResult) return;
         const overviewEl = $("tab-overview");
-        const musicEl = $("tab-music");
         const sunoFieldsEl = els.tabSunoFields || $("tab-suno-fields");
         const deevidEl = $("tab-deevid");
         const rawEl = $("tab-raw");
@@ -106,9 +105,6 @@ import { renderBenchmarkLabHtml } from './benchmark.js';
                 <button type="button" class="sm soft-accent" data-action="quick-load-demo">載入範例結果預覽</button>
               </div>
             </div>`;
-        }
-        if (musicEl) {
-          musicEl.innerHTML = `<div class="alert neutral">尚未載入歌曲分析結果。上傳音檔、匯入 JSON 或點「載入範例結果預覽」後，這裡會顯示 6 頻段光譜、調性候選、樂器編制與版權安全歌詞音樂架構。</div>`;
         }
         if (sunoFieldsEl) {
           sunoFieldsEl.innerHTML = `<div class="alert neutral">尚未載入歌曲分析結果。完成分析或點「載入範例結果預覽」後，下方將展開「最高程度還原 Prompt」、「Suno 成品回測實驗室」與 Style／Exclude／Lyrics 快速複製區塊。</div>`;
@@ -214,7 +210,7 @@ import { renderBenchmarkLabHtml } from './benchmark.js';
 
         const coreInst = Array.isArray(inst.core_instruments) ? inst.core_instruments : [];
         const skelSecs = Array.isArray(lb.sections_skeleton) ? lb.sections_skeleton : [];
-        $("tab-music").innerHTML = `
+        const deepAnalysis = `
           ${state.localMeta?.specStats?.bands?.length ? `
           <h3 class="section-subtitle">本機 DSP 六頻段能量光譜與調性候選</h3>
           <div class="band-chart">
@@ -275,7 +271,11 @@ import { renderBenchmarkLabHtml } from './benchmark.js';
             ${state.localMeta.tempoShifts?.length ? `<div class="kpi-sub"><strong>逐段局部變速偵測：</strong>${escapeHtml(state.localMeta.tempoShifts.join("；"))}</div>` : ""}
             ${state.localMeta.keyModulations?.length ? `<div class="kpi-sub"><strong>逐段疑似轉調偵測：</strong>${escapeHtml(state.localMeta.keyModulations.join("；"))}</div>` : ""}
           </div>` : ""}
-          <h3 class="section-subtitle">樂器編制與混音印象</h3>
+        `;
+        if(deepAnalysis.trim()) $("tab-overview").insertAdjacentHTML("beforeend",
+          `<details class="analysisFold" id="deep5"><summary>深度聲學分析 · 頻譜、調性與律動</summary>${deepAnalysis}</details>`);
+        const arrangementPanel = `<details class="analysisFold" id="arrange5">
+          <summary>樂器編制、演奏與混音</summary>
           <div class="inst-grid">
             ${coreInst.length ? coreInst.map((i) => `
               <div class="inst-card">
@@ -299,7 +299,8 @@ import { renderBenchmarkLabHtml } from './benchmark.js';
             ${inst.mastering_and_reverb_profile ? `<div><strong>母帶殘響與年代質感（Pro）：</strong>${escapeHtml(inst.mastering_and_reverb_profile)}</div>` : ""}
           </div>
 
-          <h3 class="section-subtitle">版權安全歌詞音樂架構（不照抄原詞）</h3>
+        </details>`;
+        $("lyricSource5").innerHTML = `
           <div class="alert neutral" style="margin-bottom:10px;">
             <div><strong>語系：</strong>${escapeHtml(lb.primary_language)} ${lb.secondary_languages?.length ? `（次要：${escapeHtml(lb.secondary_languages.join(", "))}）` : ""}｜${escapeHtml(lb.code_switching_note_zh)}</div>
             <div><strong>主題與 Hook 概念：</strong>${escapeHtml(lb.theme_summary_zh)}；${escapeHtml(lb.hook_concept_zh)}</div>
@@ -326,6 +327,7 @@ import { renderBenchmarkLabHtml } from './benchmark.js';
               </div>
             </div>`).join("") || `<div class="hint">尚無逐段音樂架構資料</div>`}
         `;
+        $("lyricPanel5").hidden=false;
 
         const fidelityPromptText = buildMaxFidelityRecreationPrompt(data, state.fidelityPromptTarget);
         const fTgt = state.fidelityPromptTarget || "both";
@@ -397,6 +399,7 @@ import { renderBenchmarkLabHtml } from './benchmark.js';
         const pureTagIdx = registerCopy((dv.pure_style_tags || []).join(", "));
         $("tab-deevid").innerHTML = `
           <button id="transfer5" class="primary">將分析結果帶入創作中心 →</button>
+          ${arrangementPanel}
           <div class="deevid-usage-note" role="note"><strong>使用說明：</strong>請複製純淨風格標籤、整合提示詞與負面排除詞，並依畫面節奏搭配分欄段落指令，貼入影音配樂工具即可生成。</div>
           <div class="copy-block">
             <div class="copy-head">

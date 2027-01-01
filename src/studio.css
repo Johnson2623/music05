@@ -165,3 +165,8 @@ body.loaded .toast{bottom:calc(94px + env(safe-area-inset-bottom));width:max-con
 #transfer5{margin:0 0 12px}
 body #quickTabs{overflow-x:auto;flex-wrap:nowrap}
 body #quickTabs button{flex:none;white-space:nowrap;padding-inline:10px}
+.analysisFold{border:1px solid var(--border);border-radius:12px;margin:14px 0;padding:0 14px;background:var(--bg-card);min-width:0;overflow-wrap:anywhere}
+.analysisFold>summary{padding:14px 0;cursor:pointer;font-weight:700;color:var(--text-primary)}
+.analysisFold[open]{padding-bottom:12px}
+.analysisFold .table-wrap{overflow-x:auto}
+.analysisFold[hidden]{display:none}

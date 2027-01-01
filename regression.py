@@ -38,6 +38,7 @@ with sync_playwright() as pw:
  def bad():p.locator('#audioFileInput').set_input_files(dict(name='bad.wav',mimeType='audio/wav',buffer=b'bad'))
  bad();p.wait_for_timeout(900);assert disabled() and 'bad.wav' in p.inner_text('#fileMetaBox')
  scan('test');assert not disabled()
+ assert p.locator("#tab-overview #deep5 .band-col").count()==6
  p.evaluate('reviewBox.open=true;editTempo.value=100;editKey.value="D major";editMeter.value="3/4";applyReview.click()')
  data=json.loads(get('downloadJsonBtn'));assert data['track_overview']['estimated_bpm']==100
  p.set_viewport_size(dict(width=390,height=844));show()

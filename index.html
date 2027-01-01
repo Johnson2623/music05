@@ -2428,6 +2428,11 @@ body.loaded .toast{bottom:calc(94px + env(safe-area-inset-bottom));width:max-con
 #transfer5{margin:0 0 12px}
 body #quickTabs{overflow-x:auto;flex-wrap:nowrap}
 body #quickTabs button{flex:none;white-space:nowrap;padding-inline:10px}
+.analysisFold{border:1px solid var(--border);border-radius:12px;margin:14px 0;padding:0 14px;background:var(--bg-card);min-width:0;overflow-wrap:anywhere}
+.analysisFold>summary{padding:14px 0;cursor:pointer;font-weight:700;color:var(--text-primary)}
+.analysisFold[open]{padding-bottom:12px}
+.analysisFold .table-wrap{overflow-x:auto}
+.analysisFold[hidden]{display:none}
 </style>
 </head>
 <body class="basic">
@@ -2487,7 +2492,7 @@ body #quickTabs button{flex:none;white-space:nowrap;padding-inline:10px}
     </nav>
 
     <!-- 1. API Key 層級與設定 -->
-<nav id="quickTabs" class="reviewRow" aria-label="工作區"><button data-view="input">音軌分析</button><button data-view="overview">分析總覽</button><button data-view="music">樂器與編曲</button><button data-view="suno">Suno 提示詞</button><button data-view="deevid">原曲配樂特徵</button><button id="create5">AI 智慧創作中心</button><button id="simpleView" aria-expanded="false">分析設定</button></nav>
+<nav id="quickTabs" class="reviewRow" aria-label="工作區"><button data-view="input">音軌分析</button><button data-view="overview">分析總覽</button><button data-view="suno">Suno 提示詞</button><button data-view="deevid">原曲編曲與配樂</button><button id="create5">AI 智慧創作中心</button><button id="simpleView" aria-expanded="false">分析設定</button></nav>
 
     <section hidden id="stepCard1" class="card role-tier" data-tier-style="no_key">
       <div class="card-title">
@@ -2735,13 +2740,11 @@ body #quickTabs button{flex:none;white-space:nowrap;padding-inline:10px}
       <div class="tabs" role="tablist">
         <button type="button" class="tab-btn" data-tab="suno"><span class="tab-dot"></span>Suno 提示詞</button>
         <button type="button" class="tab-btn active" data-tab="overview"><span class="tab-dot"></span>分析總覽</button>
-        <button type="button" class="tab-btn" data-tab="music"><span class="tab-dot"></span>樂器與編曲</button>
-        <button type="button" class="tab-btn" data-tab="deevid"><span class="tab-dot"></span>原曲配樂特徵</button>
+        <button type="button" class="tab-btn" data-tab="deevid"><span class="tab-dot"></span>原曲編曲與配樂</button>
         <button type="button" class="tab-btn" data-tab="raw"><span class="tab-dot"></span>這次怎麼分析的</button>
       </div>
 
       <div id="tab-overview" class="tab-pane active"></div>
-      <div id="tab-music" class="tab-pane"></div>
       <div id="tab-suno" class="tab-pane">
         <div id="sunoPackCard" class="suno-pack-card">
           <div class="suno-pack-head">
@@ -3213,12 +3216,12 @@ body #quickTabs button{flex:none;white-space:nowrap;padding-inline:10px}
             <ol>
               <li>將音檔拖到唱片區或按選擇音檔。預設為本機離線分析，切換 API 層級請按「分析設定」。</li>
               <li>點波形跳轉，拖曳波形建立 A–B 選區，再按循環選區。用 ＋ 和 − 縮放，播放列可變速與跳轉。聚焦波形後可按左右鍵移動五秒。</li>
-              <li>按「分析總覽」核對結果，或從「樂器與編曲」、「Suno 提示詞」、「原曲配樂特徵」切換工作區。只有分析報告的範例不含音訊，無法播放。</li>
+              <li>按「分析總覽」核對結果，或從「Suno 提示詞」、「原曲編曲與配樂」切換工作區。只有分析報告的範例不含音訊，無法播放。</li>
             </ol>
             <strong>專業模式 · 先校正聲學資料，再編輯分界</strong>
             <p>拖曳橙色分界，或聚焦後按左右鍵微調一秒。可復原最近 20 次分界調整。變更會同步到時間軸與 JSON、CSV，原音檔保持不變。重新分析或套用校正前請先儲存快照。選區至少五秒可設為 AI 切片，需另按分析才會送出。</p>
           </div>
-          <p>想使用進階歌詞工具，請看第 4 章。需要比對分析結果，請看第 5 章。第 6 章介紹原曲配樂特徵，第 7 章示範在創作中心同步試聽。</p>
+          <p>想使用進階歌詞工具，請看第 4 章。需要比對分析結果，請看第 5 章。第 6 章介紹原曲編曲與配樂，第 7 章示範在創作中心同步試聽。</p>
         </section>
 
         <!-- 第 2 章：API 層級與選檔 -->
@@ -3244,7 +3247,7 @@ body #quickTabs button{flex:none;white-space:nowrap;padding-inline:10px}
           <h3>三、本機深度聲學引擎（DSP）、試聽播放器與免 Key 分析樂曲彈窗</h3>
           <ul>
             <li><strong>本機 MIR v4 深度聲學引擎（零 API 費用 · 內嵌 Web Worker 多執行緒不卡頓）</strong>：選檔後立即於背景執行 <strong>HPSS 諧波／打擊音軌分離</strong>、<strong>A4 調音校正＋Viterbi 真實和弦進行追蹤</strong>、<strong>中置人聲＋YIN 音高／音域／顫音／副歌音高跳升與真實樂句切分</strong>、<strong>DP 節拍追蹤＋16 分音符微律動矩陣與速度穩定度</strong>、<strong>樂器家族音色指紋＋低中高三頻段立體聲寬度</strong>、以及 <strong>SSM 全曲自相似重複副歌／獨奏辨識</strong>，並直接灌入 Suno、AI 影音配樂與最高程度還原 Prompt。</li>
-            <li><strong>逐段局部變速與轉調偵測</strong>：對自動切分出的各段落獨立檢查局部 BPM 與局部調性，若偵測到古典多樂章變速或最後副歌升調，會在「總覽時間軸」與「樂器與歌詞音樂架構」頁顯示橘色標記膠囊。</li>
+            <li><strong>逐段局部變速與轉調偵測</strong>：對自動切分出的各段落獨立檢查局部 BPM 與局部調性，若偵測到古典多樂章變速或最後副歌升調，會在「分析總覽」的深度聲學分析中列出候選變化。</li>
             <li><strong>互動試聽與一鍵設切片</strong>：點擊能量波形條或總覽表格的 <code>▶ 00:00–00:22</code> 可立刻跳轉播放並高亮目前段落；點「<strong>設為切片</strong>」會自動把該段起訖秒數填入步驟 2 切片欄位。</li>
             <li><strong>無 Key 離線偏好微調（免 Key 彈窗內）</strong>：點步驟 2 的「<strong>免 Key 網頁版 AI 分析／離線微調</strong>」，可手動指定目標語言、人聲類型偏好與曲風傾向，按「<strong>套用設定並秒速更新離線分析</strong>」直接沿用 DSP 快取（免重解碼），自動關閉視窗並刷新第 3 區提示詞。</li>
             <li><strong>匯出分析樂曲指令／匯入 JSON／匯出 CSV</strong>：步驟 1 右上角與第 3 區標題列皆提供「<strong>上傳 .json 分析檔</strong>」（匯入新檔時會自動清除舊音檔、試聽播放器、本機 DSP 數據與舊回測紀錄，避免新舊曲目混檔）；點步驟 2「<strong>免 Key 網頁版 AI 分析／離線微調</strong>」則可開啟彈窗使用「<strong>一鍵打包：請網頁版 AI 幫忙分析這首歌</strong>」與「<strong>把 Gemini／ChatGPT 算好的分析整段貼回來</strong>」；結果區上方亦提供「<strong>複製AI生成Suno音樂指令包</strong>」、「<strong>匯出CSV檔</strong>」、「<strong>下載 .json</strong>」與「<strong>複製完整 .json</strong>」。</li>
@@ -3321,14 +3324,14 @@ body #quickTabs button{flex:none;white-space:nowrap;padding-inline:10px}
 
         <!-- 第 6 章：AI 影音配樂、手機操作與排錯 -->
         <section class="manual-sec" data-manual-sec="faq">
-          <h3>六、原曲配樂特徵、手機操作技巧與常見問題排解</h3>
+          <h3>六、原曲編曲與配樂、手機操作技巧與常見問題排解</h3>
           <div class="manual-box deevid">
-            <strong>原曲配樂特徵（DeeVid 等工具適用）</strong>
+            <strong>原曲編曲與配樂（DeeVid 等工具適用）</strong>
             <p>所有標籤皆已自動清除中括號與多餘符號，提供「純淨風格標籤（逗號串）」、「曲風與情緒」、「樂器與人聲」、「速度／拍號／調性」、「單框整合英文提示詞」、「負面排除標籤」及「分欄段落指令塊」，皆可單鍵複製並依畫面節奏貼入影音配樂平台。</p>
           </div>
           <h4>手機（iPhone／Android）順手操作建議</h4>
           <ul>
-            <li><strong>頂部與分頁橫向滑動</strong>：最上列「<code>? 操作手冊</code> ＋ 暖沙／星夜／高對比」、結果區的 5 個彩色分頁與手冊章節列在窄螢幕下可流暢橫向滑動，不跑版、不擠壓文字；收合時的「<strong>展開工作區 ↓</strong>」在手機上會自動延伸為滿寬按鈕方便單手點擊。</li>
+            <li><strong>頂部與分頁橫向滑動</strong>：最上列「<code>? 操作手冊</code> ＋ 暖沙／星夜／高對比」、結果區的 4 個彩色分頁與手冊章節列在窄螢幕下可流暢橫向滑動，不跑版、不擠壓文字；收合時的「<strong>展開工作區 ↓</strong>」在手機上會自動延伸為滿寬按鈕方便單手點擊。</li>
             <li><strong>本機檔案匯入</strong>：iOS Safari 可從「檔案」App 直接選取 MP3 / M4A / WAV 音檔與 <code>.txt</code> / <code>.docx</code> / <code>.pdf</code> 歌詞素材。</li>
             <li><strong>單手快速操作與防誤觸</strong>：在「Suno AI 專區」右上角可直接點「<strong>複製指令包</strong>」免滑到底；「<strong>重置本輪主題／轉折</strong>」採 4 秒兩段確認防誤刪；素材本收合後會自動記住狀態，大幅節省手機畫面空間。</li>
             <li><strong>資料保存與備份</strong>：所有偏好設定、素材本與現成歌詞皆自動儲存在瀏覽器 <code>IndexedDB</code>；若素材很多建議定期使用「匯出素材本 .json」或「下載 .json」備份。</li>
@@ -3366,8 +3369,10 @@ Outro 4 soft landing</pre>
           <p>「原曲分析」顯示目前報告。按「帶入速度與調性」會將可用數值寫入目前版本。若速度待確認，原有目標速度會保留。編輯目標不會更改分析報告。</p>
           <p>A 木吉他民謠、B 流行樂團、C 電影配樂各有一份文字草稿。切換按鈕可續編，按鈕名稱代表初始風格。換歌不會建立新草稿。速度可填 30 至 300 BPM，調性可填 G major 或 A minor。</p>
           <div class="manual-box"><strong>從原曲選取特徵</strong>
-<p>先分析音檔或載入範例，開啟「原曲配樂特徵」，按「將分析結果帶入創作中心 →」。選擇 A、B 或 C，逐項勾選曲風、情緒、樂器、BPM、調性或編曲。待確認的資料無法勾選。核對預覽後按「確認帶入」。</p>
+<p>先分析音檔或載入範例，開啟「原曲編曲與配樂」，按「將分析結果帶入創作中心 →」。選擇 A、B 或 C，逐項勾選曲風、情緒、樂器、BPM、調性、編曲、演奏手法、鼓組律動、低音線條、人聲與唱腔、混音與空間、歌詞音節與押韻架構。待確認的資料無法勾選。核對預覽後按「確認帶入」。</p>
 <p>曲風、情緒和樂器會寫入各自的參考欄，可自行清空。請檢查原有曲風與樂器是否衝突。手動鎖定的 Styles 仍會保留，按「恢復自動組合」才會重新產生。編曲會取代目標段落，以目標 BPM 和 4/4 拍估算小節。請重新核對歌詞和時間點。原曲報告與其他版本保持不變。</p></div>
+<p>「分析總覽」的深度聲學分析需有本機頻譜資料。「原曲編曲與配樂」可展開樂器編制、演奏與混音。創作中心頂部的「原曲歌詞架構」顯示目前報告的逐句資料，切換原曲時會更新。</p>
+<p>在「進階編曲與押韻參考」可修改帶入的六項內容。演奏、鼓組、低音和混音會加入自動 Styles。演唱版另加入人聲提示，押韻架構只加入演唱版的完整 AI 指令。純配樂仍保存這兩欄。資料可能是推估值，請試聽確認。</p>
 <h4>2　讓歌詞對上段落</h4>
           <ol>
             <li>選有演唱的版本。直接貼入「歌詞」，或按「讀取 Suno 專區歌詞」複製該區文字。若已有內容，確認後會取代目前版本的歌詞。</li>
@@ -10863,7 +10868,6 @@ ${subjLines}
   function renderEmptyDashboardPlaceholders() {
     if (state.lastResult) return;
     const overviewEl = $("tab-overview");
-    const musicEl = $("tab-music");
     const sunoFieldsEl = els.tabSunoFields || $("tab-suno-fields");
     const deevidEl = $("tab-deevid");
     const rawEl = $("tab-raw");
@@ -10878,9 +10882,6 @@ ${subjLines}
                 <button type="button" class="sm soft-accent" data-action="quick-load-demo">載入範例結果預覽</button>
               </div>
             </div>`;
-    }
-    if (musicEl) {
-      musicEl.innerHTML = `<div class="alert neutral">尚未載入歌曲分析結果。上傳音檔、匯入 JSON 或點「載入範例結果預覽」後，這裡會顯示 6 頻段光譜、調性候選、樂器編制與版權安全歌詞音樂架構。</div>`;
     }
     if (sunoFieldsEl) {
       sunoFieldsEl.innerHTML = `<div class="alert neutral">尚未載入歌曲分析結果。完成分析或點「載入範例結果預覽」後，下方將展開「最高程度還原 Prompt」、「Suno 成品回測實驗室」與 Style／Exclude／Lyrics 快速複製區塊。</div>`;
@@ -10980,7 +10981,7 @@ ${subjLines}
         `;
     const coreInst = Array.isArray(inst.core_instruments) ? inst.core_instruments : [];
     const skelSecs = Array.isArray(lb.sections_skeleton) ? lb.sections_skeleton : [];
-    $("tab-music").innerHTML = `
+    const deepAnalysis = `
           ${state.localMeta?.specStats?.bands?.length ? `
           <h3 class="section-subtitle">本機 DSP 六頻段能量光譜與調性候選</h3>
           <div class="band-chart">
@@ -11041,7 +11042,13 @@ ${subjLines}
             ${state.localMeta.tempoShifts?.length ? `<div class="kpi-sub"><strong>逐段局部變速偵測：</strong>${escapeHtml(state.localMeta.tempoShifts.join("；"))}</div>` : ""}
             ${state.localMeta.keyModulations?.length ? `<div class="kpi-sub"><strong>逐段疑似轉調偵測：</strong>${escapeHtml(state.localMeta.keyModulations.join("；"))}</div>` : ""}
           </div>` : ""}
-          <h3 class="section-subtitle">樂器編制與混音印象</h3>
+        `;
+    if (deepAnalysis.trim()) $("tab-overview").insertAdjacentHTML(
+      "beforeend",
+      `<details class="analysisFold" id="deep5"><summary>深度聲學分析 · 頻譜、調性與律動</summary>${deepAnalysis}</details>`
+    );
+    const arrangementPanel = `<details class="analysisFold" id="arrange5">
+          <summary>樂器編制、演奏與混音</summary>
           <div class="inst-grid">
             ${coreInst.length ? coreInst.map((i) => `
               <div class="inst-card">
@@ -11065,7 +11072,8 @@ ${subjLines}
             ${inst.mastering_and_reverb_profile ? `<div><strong>母帶殘響與年代質感（Pro）：</strong>${escapeHtml(inst.mastering_and_reverb_profile)}</div>` : ""}
           </div>
 
-          <h3 class="section-subtitle">版權安全歌詞音樂架構（不照抄原詞）</h3>
+        </details>`;
+    $("lyricSource5").innerHTML = `
           <div class="alert neutral" style="margin-bottom:10px;">
             <div><strong>語系：</strong>${escapeHtml(lb.primary_language)} ${lb.secondary_languages?.length ? `（次要：${escapeHtml(lb.secondary_languages.join(", "))}）` : ""}｜${escapeHtml(lb.code_switching_note_zh)}</div>
             <div><strong>主題與 Hook 概念：</strong>${escapeHtml(lb.theme_summary_zh)}；${escapeHtml(lb.hook_concept_zh)}</div>
@@ -11092,6 +11100,7 @@ ${subjLines}
               </div>
             </div>`).join("") || `<div class="hint">尚無逐段音樂架構資料</div>`}
         `;
+    $("lyricPanel5").hidden = false;
     const fidelityPromptText = buildMaxFidelityRecreationPrompt(data, state.fidelityPromptTarget);
     const fTgt = state.fidelityPromptTarget || "both";
     const fLyricCtx = getFidelityUserLyricsContext();
@@ -11161,6 +11170,7 @@ ${subjLines}
     const pureTagIdx = registerCopy((dv.pure_style_tags || []).join(", "));
     $("tab-deevid").innerHTML = `
           <button id="transfer5" class="primary">將分析結果帶入創作中心 →</button>
+          ${arrangementPanel}
           <div class="deevid-usage-note" role="note"><strong>使用說明：</strong>請複製純淨風格標籤、整合提示詞與負面排除詞，並依畫面節奏搭配分欄段落指令，貼入影音配樂工具即可生成。</div>
           <div class="copy-block">
             <div class="copy-head">
@@ -17360,6 +17370,7 @@ ${b.lines.join("\n")}` : headerLine);
   }
 
   // src/creator.js
+  var extra5 = { playing: "演奏手法", drums: "鼓組律動", bass: "Bass 低音線條", singing: "人聲與唱腔", mix: "混音與空間", prosody: "歌詞音節與押韻架構" };
   var box = document.createElement("section");
   box.id = "composer";
   box.hidden = true;
@@ -17367,6 +17378,7 @@ ${b.lines.join("\n")}` : headerLine);
   box.innerHTML = `
 <header><div><small>STUDIO 05　/　CREATE</small><h2>AI 智慧創作中心</h2></div><div><button id="guide5">創作教學</button> <button id="close5">收合 ↑</button></div></header>
 <div class="ref5"><b>原曲分析 · 唯讀</b>　<span id="ref5"></span> <button id="take5">帶入速度與調性</button></div>
+<details class="analysisFold" id="lyricPanel5" hidden><summary>原曲歌詞架構 · 音節、押韻與氣口</summary><div id="lyricSource5"></div></details>
 <div class="bar5"><button data-slot="0">A　木吉他民謠</button><button data-slot="1">B　流行樂團</button><button data-slot="2">C　電影配樂</button></div>
 <div class="split5"><div>
 <h3>01　目標創作</h3>
@@ -17375,6 +17387,9 @@ ${b.lines.join("\n")}` : headerLine);
 <label>參考曲風<input data-f="genre"></label><div class="pair5"><label>參考情緒<input data-f="mood"></label><label>參考樂器<input data-f="instruments"></label></div>
 <label>曲風與樂器<input data-f="style"></label>
 <div class="pair5"><label>演唱<select data-f="voice"><option>Soft lead vocal</option><option>Powerful lead vocal</option><option>Duet</option><option>Instrumental</option></select></label><label>排除風格<input data-f="exclude"></label></div>
+<details class="analysisFold" id="extra5"><summary>進階編曲與押韻參考</summary>
+${Object.entries(extra5).map(([k, title]) => "<label>" + title + '<textarea rows="2" data-f="' + k + '"></textarea></label>').join("")}
+<p class="hint">純配樂保留人聲與押韻設定，輸出時略過這兩欄。押韻架構會加入演唱版完整指令。</p></details>
 <label>段落與編曲 · 每行一段，填寫名稱、小節和指示<textarea rows="5" data-f="form"></textarea></label>
 <div class="bar5"><button id="pull5">讀取 Suno 專區歌詞</button><button id="align5">依歌詞標籤排列</button></div>
 <label>歌詞 · 用 [Verse]、[Chorus] 等標記分段<textarea rows="6" data-f="words" placeholder="[Verse]"></textarea></label>
@@ -17407,7 +17422,7 @@ ${b.lines.join("\n")}` : headerLine);
     if (saved?.length === 3 && drafts.every((d, i) => Object.keys(d).every((k) => typeof saved[i]?.[k] === "string" || k === "custom" && saved[i]?.[k] === null))) drafts = saved;
   } catch {
   }
-  for (const d of drafts) for (const k of ["genre", "mood", "instruments"]) if (typeof d[k] !== "string") d[k] = "";
+  for (const d of drafts) for (const k of ["genre", "mood", "instruments", ...Object.keys(extra5)]) if (typeof d[k] !== "string") d[k] = "";
   var index = 0;
   try {
     index = [0, 1, 2].includes(+localStorage.getItem(storage2 + ".active")) ? +localStorage.getItem(storage2 + ".active") : 0;
@@ -17417,6 +17432,10 @@ ${b.lines.join("\n")}` : headerLine);
   var fields = [...box.querySelectorAll("[data-f]")];
   var ref = () => state.lastResult?.track_overview;
   function refresh() {
+    if (!state.lastResult) {
+      $("lyricPanel5").hidden = true;
+      $("lyricSource5").replaceChildren();
+    }
     const r = ref();
     $("ref5").textContent = r ? [r.duration_mmss, r.estimated_bpm ? r.estimated_bpm + " BPM" : "速度待確認", r.estimated_key, r.genre_primary].filter(Boolean).join(" · ") : "尚無報告，可直接創作";
     $("take5").disabled = !r;
@@ -17448,7 +17467,7 @@ ${b.lines.join("\n")}` : headerLine);
     if (!valid) warning.push("速度請填 30–300");
     if (!parts.length) warning.push("請加入編曲段落");
     const seconds = valid ? Math.round(parts.reduce((s, p) => s + p.bars, 0) * 240 / d.tempo) : 0;
-    const styles = d.custom ?? [d.genre, d.mood, d.instruments, d.style, d.idea, valid ? d.tempo + " BPM" : "", d.key, d.voice].filter(Boolean).join(", ");
+    const styles = d.custom ?? [d.genre, d.mood, d.instruments, d.style, d.idea, valid ? d.tempo + " BPM" : "", d.key, d.voice, d.playing, d.drums, d.bass, inst ? "" : d.singing, d.mix].filter(Boolean).join(", ");
     if (styles.length > 1e3) warning.push("Styles 偏長，請確認平台限制");
     if (inst && d.words.trim()) warning.push("純配樂已保留草稿並略過歌詞");
     const lyrics = parts.map((p) => {
@@ -17469,7 +17488,7 @@ ${b.lines.join("\n")}` : headerLine);
       }
     }
     if (prev > video.duration) warning.push("標記已超過影片長度");
-    const brief = ["請設計原創配樂，以繁體中文提供分段樂器、動態與轉場建議，另給英文 Suno Styles。保留所附歌詞，不補寫歌詞。", "主題 " + d.idea, "Styles: " + styles, "Exclude: " + d.exclude, "4/4 · " + seconds + " s", lyrics, video.duration ? "影片長度 " + video.duration.toFixed(1) + " 秒，依此調整段落長度" : "", "畫面時間點（秒）", d.cues].join("\n");
+    const brief = ["請設計原創配樂，以繁體中文提供分段樂器、動態與轉場建議，另給英文 Suno Styles。保留所附歌詞，不補寫歌詞。", "主題 " + d.idea, "Styles: " + styles, "Exclude: " + d.exclude, "4/4 · " + seconds + " s", lyrics, ...!inst && d.prosody ? ["歌詞音節與押韻參考", d.prosody] : [], video.duration ? "影片長度 " + video.duration.toFixed(1) + " 秒，依此調整段落長度" : "", "畫面時間點（秒）", d.cues].join("\n");
     return { styles, lyrics, seconds, brief, warning };
   }
   var video = $("vid5");
@@ -17640,7 +17659,20 @@ ${b.lines.join("\n")}` : headerLine);
   var list5 = (x) => Array.isArray(x) ? x : [];
   function showTransfer(report) {
     const r = report.track_overview || {}, arc = report.emotion_arc || {};
+    const inst = report.instrumentation || {}, lb = report.lyric_blueprint || {};
+    const join = (items, sep = " · ") => items.map(clean5).filter(Boolean).join(sep);
+    const prosody = join([lb.rhyme_pattern_overall, ...list5(lb.sections_skeleton).map((s) => {
+      const lines = list5(s?.lines).map((l) => join([l?.char_or_syllable_count == null ? "" : String(l.char_or_syllable_count), l?.end_rhyme_vowel_hint, l?.phrasing_note], "/"));
+      const info = join([s?.rhyme_scheme, s?.syllable_density, s?.delivery_feel, join(lines, "、")]);
+      return info ? join([s?.section_label, info]) : "";
+    })], "\n");
     const values = {
+      playing: join(list5(inst.core_instruments).map((i) => clean5(i?.playing_style) ? join([clean5(i?.name_en) || i?.name_zh, i.playing_style], " — ") : "")),
+      drums: clean5(inst.percussion_groove),
+      bass: clean5(inst.bass_behavior),
+      singing: join([r.vocal_gender_and_style, inst.vocal_production_profile, inst.vocal_register_shift, inst.vocal_technique_detail]),
+      mix: join([inst.mix_and_space_impression, inst.mix_depth_layering, inst.mastering_and_reverb_profile]),
+      prosody,
       genre: clean5(r.genre_primary),
       mood: clean5(arc.overall_mood_en) || clean5(arc.overall_mood_zh),
       instruments: [...new Set(list5(report.instrumentation?.core_instruments).map((i) => clean5(i?.name_en) || clean5(i?.name_zh) || clean5(i)).filter(Boolean))].join(", "),
@@ -17652,7 +17684,7 @@ ${b.lines.join("\n")}` : headerLine);
     const dest = $("dest5"), root = $("options5"), checks = {};
     dest.selectedIndex = index;
     root.replaceChildren();
-    for (const [k, title] of Object.entries({ genre: "曲風", mood: "情緒", instruments: "樂器", tempo: "速度 BPM", key: "調性", form: "編曲段落 · 4/4 估算" })) {
+    for (const [k, title] of Object.entries({ genre: "曲風", mood: "情緒", instruments: "樂器", tempo: "速度 BPM", key: "調性", form: "編曲段落 · 4/4 估算", ...extra5 })) {
       const label = document.createElement("label"), input = document.createElement("input"), span = document.createElement("span");
       input.type = "checkbox";
       input.value = k;
@@ -17686,6 +17718,7 @@ ${b.lines.join("\n")}` : headerLine);
       }
       index = dest.selectedIndex;
       edit(Object.fromEntries(Object.entries(values).filter(([k]) => checks[k].checked && !checks[k].disabled)));
+      $("extra5").open = Object.keys(extra5).some((k) => checks[k].checked);
       chooser.close();
       $("create5").click();
     };
