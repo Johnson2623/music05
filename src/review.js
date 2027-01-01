@@ -1,5 +1,6 @@
+import {analyzedFile} from './audioSource.js'
 import {genres55} from './plan51.js'
-import {paid55} from './pro55.js'
+import {referenceLabel,hasReference} from './pro55.js'
 import {setCandidate} from './calibration.js';
 import { $, els, state, copyStore } from './state.js';
 import { fmtMMSS, showToast, hideStatus } from './utils.js';
@@ -121,6 +122,7 @@ import { syncExpandPageBar, renderEmptyDashboardPlaceholders, expandPageDashboar
           if(!(a>=0 && b>a && b<=limit && (!i||a>=Number(parts[i-1].end_sec)) && (!parts[i+1]||b<=Number(parts[i+1].start_sec))))
             return showToast("起點須小於終點，且不可重疊或超出全曲");
           Object.assign(parts[i],{start_sec:a,end_sec:b,start_mmss:fmtMMSS(a),end_mmss:fmtMMSS(b),timing_edited:true});
+          if(analyzedFile.has(state.lastResult))analyzedFile.set(report,analyzedFile.get(state.lastResult))
           renderResults(report);
           $("partPicker").selectedIndex=i;loadPart(report);
           showToast("已更新報告與匯出時間，原始聲學量測維持不變");
@@ -144,15 +146,16 @@ import { syncExpandPageBar, renderEmptyDashboardPlaceholders, expandPageDashboar
           m.genreOverride=$("editGenre").value;
           if(meter){m.meter=meter;m.manualMeter=true}
           renderLocalAnalysisPreview(state.file,m);
-          if(paid55(state.lastResult)){
+          if(hasReference(state.lastResult)){
             const report=structuredClone(state.lastResult),t=report.track_overview
             const genre=genres55[m.genreOverride]
             const next={estimated_bpm:bpm.value?+bpm.value:null,estimated_key:key,time_signature:meter,genre_primary:genre}
             const base=report.manual_base55??=Object.fromEntries(Object.keys(next).map(k=>[k,t[k]??null]))
             for(const [k,v] of Object.entries(next))t[k]=v||base[k]||null
             report.manual_edits={bpm:bpm.value,key,meter,genre:m.genreOverride}
+            if(analyzedFile.has(state.lastResult))analyzedFile.set(report,analyzedFile.get(state.lastResult))
             renderResults(report)
-            return showToast('已更新 Pro 報告、逐段參考與 Suno 提示詞，保留原始分析證據')
+            return showToast('已更新 '+referenceLabel(report)+' 報告、逐段參考與 Suno 提示詞，保留原始分析證據')
           }
           const data=buildOfflineSkeletonResult();
           data.manual_edits={bpm:bpm.value,key,meter,genre:m.genreOverride};
@@ -179,7 +182,7 @@ import { syncExpandPageBar, renderEmptyDashboardPlaceholders, expandPageDashboar
           els.resultsSection.scrollIntoView();
         };
       }
-export { jobs, activeScan, busy, invalidSound, invalidate, beginScan, finishScan, identify, validateSound, beatsPerBar, prepareReview, syncReview, installControls };
+export { sourceMeta, jobs, activeScan, busy, invalidSound, invalidate, beginScan, finishScan, identify, validateSound, beatsPerBar, prepareReview, syncReview, installControls };
 export function startScan(){return activeScan=new AbortController()}
 
 export function markInvalid(){invalidSound=true}

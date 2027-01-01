@@ -1,13 +1,13 @@
 // Run with node pro55_test.mjs. No upload, live model or audio is needed.
 import assert from 'node:assert/strict'
-import {spec,plan,normalize,ranges,groups,combine,instructions,proCues55,observed55,proAudit55,applyManual55} from './src/plan51.js'
+import {spec,plan,normalize,ranges,groups,combine,instructions,proCues55,observed55,referenceAudit,applyManual55} from './src/plan51.js'
 const p=plan(true,1,220)
 p.monoInput=true
 for(const paid of [true,false])for(const mode of [0,1,2])for(const level of [0,1,2,3]){
  const current=plan(paid,mode,220)
  const schema=spec(current,level).properties.sections.items
  for(const k of proCues55){
-  assert.equal(Object.hasOwn(schema.properties,k),paid&&mode>0&&level<2)
+  assert.equal(Object.hasOwn(schema.properties,k),mode>0&&level<2)
   assert(!schema.required.includes(k))
  }
 }
@@ -15,7 +15,10 @@ assert(instructions(p,groups).includes('單聲道'))
 assert(instructions(p,groups).includes('vocal_layers_en'))
 assert(!instructions(p,groups,2).includes('vocal_layers_en'))
 assert(!instructions(p,['instrumentation']).includes('groove_en'))
-assert.deepEqual(proAudit55({},plan(false,1,220)),{})
+const free=referenceAudit({},plan(false,1,220))
+assert.equal(free.freeDetailVersion,1)
+assert(!free.proDetailVersion)
+assert.deepEqual(free.observed.sections,undefined)
 assert.deepEqual(observed55({x:'UNKNOWN',f:false,g:0,i:[{}],j:[{name:'未知'}],k:[],s:'',a:'none'}),['f','g'])
 const sample={
  track_overview:{estimated_bpm:112,estimated_key:'B minor',time_signature:'4/4',genre_primary:'folk',instrumental:false,era_vibe:'unknown',genre_blend:['N/A']},
@@ -29,7 +32,7 @@ assert.equal(raw.sections[0].start_sec,22)
 assert.equal(raw.sections[0].end_sec,34)
 for(const k of proCues55)assert.equal(raw.sections[0][k],sample.sections[0][k])
 assert.deepEqual(raw.instrumentation.core_instruments,[sample.instrumentation.core_instruments[1]])
-const a=proAudit55(raw,p)
+const a=referenceAudit(raw,p)
 assert.equal(a.proDetailVersion,1)
 assert(a.monoInput)
 assert.deepEqual(a.observed.lyric_blueprint,['primary_language'])
@@ -46,7 +49,7 @@ assert.deepEqual(Object.keys(repair),['sections'])
 assert(!repair.sections[0].vocal_layers_en&&!repair.sections[0].energy_level)
 const inst=normalize({...sample,track_overview:{...sample.track_overview,instrumental:true}},map,p)
 assert(!inst.sections[0].vocal_layers_en&&!inst.sections[0].vocal_presence)
-assert.deepEqual(proAudit55(inst,p).observed.lyric_blueprint,[])
+assert.deepEqual(referenceAudit(inst,p).observed.lyric_blueprint,[])
 const next=normalize({track_overview:{estimated_bpm:112},instrumentation:{core_instruments:[{name_en:'piano',active_sections:['Outro'],playing_style:'light touch'}],bass_behavior:'sustained'}},map,p)
 const joined=combine([inst,next],p)
 assert.equal(joined.track_overview.instrumental,undefined)

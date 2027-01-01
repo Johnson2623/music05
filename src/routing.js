@@ -12,7 +12,7 @@ function getApiCacheKey() {
         const slicePart = state.scope === "sliced_highlight_segment"
           ? `${state.sliceStart}-${state.sliceEnd}-${state.localTrim ? 1 : 0}`
           : "";
-        return `${state.fileFingerprint}|${state.tier}|${state.modelId}|${state.scope}|${slicePart}|${state.tier==='paid_key'?'5.4.1-pro1':'5.3'}|${$("goal53").selectedIndex}|${$("judge53").selectedIndex}|${$("mode51").value}|${$("cap51").value}|${$("model51").value}|${$("backup51").value}|${state.paidFastPrep}|${notes}`;
+        return `${state.fileFingerprint}|${state.tier}|${state.modelId}|${state.scope}|${slicePart}|${state.tier==='paid_key'?'5.4.1-pro1':'5.4.3-free1'}|${$("goal53").selectedIndex}|${$("judge53").selectedIndex}|${$("mode51").value}|${$("cap51").value}|${$("model51").value}|${$("backup51").value}|${state.paidFastPrep}|${notes}`;
       }
 
       function getEffectiveDurationSec() {
@@ -118,6 +118,7 @@ function getApiCacheKey() {
       function updateTokenShield() {
         const paid51=state.tier==='paid_key',ui=$('options51')
         $('paidTip55').hidden=!paid51
+        $('freeTip57').hidden=state.tier!=='free_key'
         ui.hidden=state.tier==='no_key'
         if(!ui.hidden){
           const mode=$('mode51'),cap=$('cap51')

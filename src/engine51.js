@@ -1,5 +1,5 @@
 import {GEMINI_API_BASE} from './config.js'
-import {spec,groups,instructions,normalize,missing,proAudit55} from './plan51.js'
+import {spec,groups,instructions,normalize,missing,referenceAudit} from './plan51.js'
 import {parseJsonResilient,repairTruncatedJson,createApiError} from './network.js'
 import {callGeminiGenerateContentStream} from './alchemy.js'
 import {getThinkingConfigLadder} from './routing.js'
@@ -87,7 +87,7 @@ export function audit(job,data,duration){
   const agree=x&&y&&(name==='BPM'?Math.abs(x-y)<=2:String(x).toLowerCase().trim()===String(y).toLowerCase().trim())
   return {name,ai:x||null,dsp:y||null,status:!x||!y?'缺少對照':agree?'一致':name==='BPM'&&Math.min(Math.abs(x*2-y),Math.abs(y*2-x))<=3?'半倍速歧異':'待核對'}
  })
- return {...proAudit55(data,job.plan),version:'5.1',mode:job.plan.name,cap:job.plan.cap,limit:job.plan.limit,coverage:covered,seconds,duration,checks,
+ return {...referenceAudit(data,job.plan),version:'5.1',mode:job.plan.name,cap:job.plan.cap,limit:job.plan.limit,coverage:covered,seconds,duration,checks,
   confidence:ai.confidence||'unknown',evidence:ai.evidence||'',missing:gaps,requested:requested.length,absent,ratings:[ai.tempo_confidence,ai.key_confidence,ai.genre_confidence],sectionSeconds,rescued:job.rescued,
   calls:job.calls,usage:job.usage,metered:job.metered,sources:job.sources,models:[...new Set(job.sources.map(s=>s.model))],
   usd:job.price&&job.metered&&job.sources.every(x=>x.model===job.original)?(job.usage.promptTokenCount*job.price[0]+(job.usage.candidatesTokenCount+job.usage.thoughtsTokenCount)*job.price[1])/1e6:null}

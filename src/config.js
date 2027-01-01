@@ -49,7 +49,7 @@ import { stripSchemaMaxItems } from './examples.js';
           unlocksPaidFeatures: false,
           dataTrainingPolicy: "unpaid_may_improve_products",
           alertClass: "warn",
-          privacyAlertZh: "隱私警示：免費層（Unpaid Services）提交的音檔與提示內容可能被 Google 用於改善產品，請避免上傳未公開機密 Demo。已啟用「v40 抗截斷＋極限省 Token 引擎」：思考三段控制（LOW→512）、16K 安全天花板（只算實耗）、超精簡壓縮音樂架構、SSE 串流＋迴圈熔斷與 0 Token 截斷救援；超過 2 分鐘歌曲建議開啟「SSM 智慧精華拼貼」。",
+          privacyAlertZh: "隱私警示：免費層（Unpaid Services）提交的音檔與提示內容可能被 Google 用於改善產品，請避免上傳未公開機密 Demo。需要保留原曲段落與轉場時請選全曲。精華拼貼只分析節選。",
           buttonLabel: "免費 Key｜智慧節省分析"
         },
         paid_key: {

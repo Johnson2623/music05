@@ -5,7 +5,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta id="themeColorMeta" name="theme-color" content="#F5EFE4" />
-  <title>聲譜 5.4.2 · Pro 原曲音樂特徵與 Suno 智慧創作</title>
+  <title>聲譜 5.4.4 · 上傳原曲與 Suno 成品 A/B 比對</title>
   <script>
     (function () {
       try {
@@ -26,7 +26,7 @@
   <div class="container">
     <header>
       <div class="header-left">
-        <h1><svg width="43" height="43" viewBox="0 0 44 44" aria-hidden="true"><rect width="44" height="44" rx="13" fill="#163b40"/><path stroke="#9fe1c6" stroke-width="3" stroke-linecap="round" d="M10 20v5m6-11v17m6-23v28m6-20v12m6-9v6"/></svg>聲譜 <small>STUDIO 5.4.2</small></h1>
+        <h1><svg width="43" height="43" viewBox="0 0 44 44" aria-hidden="true"><rect width="44" height="44" rx="13" fill="#163b40"/><path stroke="#9fe1c6" stroke-width="3" stroke-linecap="round" d="M10 20v5m6-11v17m6-23v28m6-20v12m6-9v6"/></svg>聲譜 <small>STUDIO 5.4.4</small></h1>
       </div>
       <div class="header-right">
         <div class="header-top-controls">
@@ -80,7 +80,7 @@
 
     <!-- 1. API Key 層級與設定 -->
 <nav id="quickTabs" class="reviewRow" aria-label="工作區"><button data-view="input">音軌分析</button><button data-view="overview">分析總覽</button><button data-view="suno">Suno 提示詞</button><button data-view="deevid">原曲編曲與配樂</button><button id="create5">AI 智慧創作中心</button><button id="simpleView" aria-controls="tierDialog" aria-haspopup="dialog" aria-expanded="false">分析設定</button></nav>
-<section id="demo56" aria-label="Suno 原曲編曲示範"></section>
+<section id="demo56" aria-label="原曲與 Suno 成品還原度比對"></section>
 
     <section id="stepCard1" class="card role-tier" data-tier-style="no_key">
       <div class="card-title">
@@ -259,6 +259,7 @@
 
       <section id="options51" hidden>
 <strong>Gemini 智慧分析</strong>
+<p class="hint" id="freeTip57" hidden>免費 Key 也可保留逐段音樂特徵。建議選全曲、「完整分析」和「標準」或「精準」。極省模式只記主要編曲變化。完成後請到「Suno 提示詞 → 快速輸出」核對段落及複製指令。</p>
 <p class="hint" id="paidTip55" hidden>想保留原曲的編曲細節，請選「完整分析」和「專業」或「錄音室」，並確認音訊處理範圍為全曲。分析後到「Suno 提示詞 → 快速輸出」複製 ChatGPT 或 Gemini 原曲指令。</p>
 <div class="controls51">
 <label>分析目的<select id="goal53"><option>完整分析</option><option>快速辨識</option><option>Suno 創作</option><option>現成歌詞配樂</option><option>專業編曲</option><option>敬拜讚美</option></select></label>
@@ -776,7 +777,7 @@
     <div class="manual-dialog">
       <div class="manual-head">
         <div class="manual-head-left">
-          <h2 id="manualModalTitle">聲譜 Studio 5.4.2 · 操作手冊</h2>
+          <h2 id="manualModalTitle">聲譜 Studio 5.4.4 · 操作手冊</h2>
           <span class="hint">Suno 智慧創作與資料一致性升級</span>
         </div>
         <div class="manual-head-actions">
@@ -799,16 +800,18 @@
       <div id="manualBody" class="manual-body">
         <!-- 第 1 章：快速上手 -->
         <section class="manual-sec" data-manual-sec="start">
-          <h3>一、聲譜 Studio 5.4.2 快速上手</h3>
-          <div class="manual-box suno"><strong>首頁 DEMO　從原曲分析到 Suno 編曲</strong>
-          <p>按「開啟 DEMO」，先從虛構的當代敬拜案例《蘆葦岸的晨禱》開始。也可選其他十份範例或已載入的工作區報告。示範不更動原曲或草稿，無須 API Key。</p>
+          <h3>一、聲譜 Studio 5.4.4 快速上手</h3>
+          <div class="manual-box suno"><strong>從原曲分析到 Suno 編曲　用自己的原曲核對還原度</strong>
+          <p>按「開始比對」。本區使用你選擇的原曲和實際成品。只有原曲時，可製作提示詞，還原度會顯示尚未比對。本機分析免 API Key，無須把音檔傳到外部服務。</p>
           <ol>
-          <li>在「原曲分析」按不同段落，對照能量、樂器進出與編曲標籤。下載示範 JSON 可保留這份特徵摘要。這些範例不附錄音。</li>
-          <li>在「AI 指令」切換 ChatGPT 或 Gemini。按複製或下載 TXT，若要取得實際回覆，再把指令貼到對應服務。傳送前請自行核對分析資料。</li>
-          <li>「Suno 四欄」可直接試用本機範例，也能貼回該平台提供的 JSON 或單行 Styles。按「套用回覆」後，先試 B 版，再比較 A、C。將各欄分別貼至 Suno。結構標籤可配合自有歌詞。文字核對只計算欄位內容與段落順序，無法證明聲音相似度。</li>
-          <li>在「成品對照」載入成品 B，在本機量測並與報告比較。選填的參考音訊 A 僅供切換試聽。切換來源會卸載試聽檔案。貼回內容只在本頁暫存，重整前請另存。</li>
+          <li>按「上傳原曲 A」，或先在主工作區選檔。本區空白時開啟會帶入已完成本機分析的工作區原曲。要套用更新後的同檔 Gemini 分析，請按「帶入工作區原曲」。內建範例與匯入的文字報告不能代替原曲。下載原曲分析 JSON 會包含檔名。</li>
+          <li>在「原曲分析」查看段落。到「AI 指令」複製 ChatGPT 或 Gemini 指令，核對後自行貼到對應服務。只有本機資料時，請自行核對速度、段落及樂器。音樂特徵分析可能有誤。</li>
+          <li>「Suno 四欄」可用原曲資料整理出的草稿，也能貼回 JSON 或單行 Styles。將內容分欄貼入 Suno，生成後下載成品音訊。文字檢查只核對欄位，不能判斷聽感。若已有兩份音檔可直接進行下一步。</li>
+          <li>按「上傳成品 B」，選由這首原曲的提示詞生成的實際成品。程式無法驗證生成來源。兩份音檔逐位元組相同時會拒絕比較。完成後查看兩份音檔的本機量測，包含速度、調性、拍號、時長、響度與頻段分布。低信心項目請試聽。</li>
+          <li>點選強弱圖或跳到段落，按「播放原曲 A」及「播放成品 B」交替試聽。預設依播放進度比例切換，並未自動辨識相同樂句。若兩首歌的副歌起點不同，可分別拖動播放器並勾選「切換時保留各自播放位置」。</li>
+          <li>記錄你對鼓與低音、主奏、人聲及轉場的判斷。按「下載 A/B 比對 JSON」保存兩份檔名、量測、能量與判斷。更換 A 會重設本區，更換 B 會清除前次比對。重整前請自行保存回覆與結果。</li>
           </ol></div>
-          <div class="manual-box suno"><strong>V5.4.2　Pro 原曲音樂特徵與 Suno 智慧創作</strong>
+          <div class="manual-box suno"><strong>V5.4.4　免費與付費 Key 原曲特徵與 Suno 智慧創作</strong>
           <p>第一次使用可先載入內建範例，在「Suno 提示詞」調整風格。範例報告不含音訊，無法試聽。只想試做一段 30 秒配樂，可直接前往第 7 章。</p></div>
           <ol>
             <li>在「音軌分析」選檔，等候本機分析完成。開啟「分析總覽」核對節奏、調性、段落與響度。需要變更模型或範圍時，進入「分析設定」。</li>
@@ -861,16 +864,17 @@
 
         <section class="manual-sec" data-manual-sec="suno">
           <h3>四、Suno 提示詞的六個工作頁</h3>
-          <div class="manual-box suno"><strong>V5.4.1　如何讓 Suno 更貼近原曲的編曲與聽感</strong>
+          <div class="manual-box suno"><strong>V5.4.4　如何讓 Suno 更貼近原曲的編曲與聽感</strong>
           <ol>
-            <li>選擇付費 Key、全曲與「完整分析」，模式選「專業」或「錄音室」。確認模型、處理範圍及預估費用後，按「付費 Key｜Pro 專業深度分析」。建議關閉快傳以保留原檔聲像。新版沿用已儲存的快傳偏好。錄音室模式對超過 15 分鐘的全曲會分段轉為單聲道，確認後分次送出。快速辨識、經濟模式及格式降階時，細節可能較少。</li>
+            <li>使用免費 Key 時，選全曲與「完整分析」，按「免費 Key｜智慧節省分析」。標準模式優先記每段一至兩個主要變化。精準模式會進一步核對重複段落的配器、律動與收束。極省模式以主要編曲變化為主。精華拼貼只涵蓋節選，無法確認未送出的過門或尾奏。單聲道快傳無法判斷原檔左右聲像。</li>
+            <li>使用付費 Key 時，選全曲與「完整分析」，模式選「專業」或「錄音室」。確認模型、處理範圍及預估費用後，按「付費 Key｜Pro 專業深度分析」。建議關閉快傳以保留原檔聲像。新版沿用已儲存的快傳偏好。錄音室模式對超過 15 分鐘的全曲會分段轉為單聲道，確認後分次送出。快速辨識、經濟模式及格式降階時，細節可能較少。</li>
             <li>進入「Suno 提示詞」的「快速輸出」。核對主曲風、速度、拍號、調性、核心樂器和有編曲細節的段數。展開逐段表查看鼓點、低音、音色、和聲、人聲與銜接。遇到半倍速或調性歧異，請先聽原檔，在音軌分析套用校正後再複製。</li>
             <li>按「下載分析 JSON」保留報告。<code>suno_reference</code> 是原曲特徵，<code>suno_export</code> 內有短版及長版 Styles、排除詞和結構標籤。<code>analysis51</code> 記錄分析範圍、來源與缺漏。指令只帶出所需音樂資訊，分享整份報告前請檢查其他欄位。</li>
             <li>按「複製 ChatGPT 原曲指令」或「複製 Gemini 原曲指令」，貼入對應服務。兩者都採用目前報告的逐段資料，不套用四欄草稿。需要現成歌詞時，先在「AI 創作」的原曲指令區勾選帶入。要指定不同的創作目標，請使用上方對話指令包並核對四欄快照。</li>
             <li>回覆的 A 版著重核心律動，B 版保留最多製作細節，C 版強調動態與轉場。建議先把 B 版 Styles、共用排除詞與 Lyrics 分欄貼入 Suno。請勿把整份分析或檢核說明貼進 Lyrics。純器樂只採用結構標籤。</li>
             <li>將成品帶回「成品回測」，先核對節拍與段落比例，再比較樂器和空間，每次調整一項。提示詞無法保證逐秒一致。旋律、歌詞及可辨識的樂句不從分析資料重建。</li>
           </ol>
-          <p>原曲指令保留報告已提供的全部段落。節選、未分析區段、無依據的聲像或低信心判斷會列入提醒。舊版付費報告匯入時會重新整理現有資料，無法補回未聽辨的細節。一般複製與下載在本機完成，傳送 Gemini 直出時才另行發出請求。逐段參考較長，可能使用更多輸入 tokens。</p></div>
+          <p>原曲指令保留報告已提供的全部段落。節選、未分析區段、無依據的聲像或低信心判斷會列入提醒。免費版保留原有的輸出上限，實際用量隨內容而變。快速辨識、輸出降階及資料不足時，可能只有總覽或段落時間。新版免費報告可從 <code>analysis51.freeDetailVersion</code> 辨識，模型原始風格建議存於 <code>free_suggestions</code>。舊版免費及付費報告匯入時會重新整理現有資料，無法補回未聽辨的細節。一般複製與下載在本機完成，傳送 Gemini 直出時才另行發出請求。逐段參考較長，可能使用更多輸入 tokens。</p></div>
           <div class="manual-box suno"><strong>先選要做的事</strong>
           <p>直接貼到 Suno 時用「快速輸出」。想自行修改描述或整理現成歌詞，使用「風格編輯」或「歌詞配樂」。要請 AI 提案，先到「素材工坊」整理素材，再到「AI 創作」檢查指令。「成品回測」的使用方法見第 5 章。</p></div>
           <h4>1　快速輸出與三份草稿</h4>

@@ -84,7 +84,7 @@ async function inspectAudioLocally(file) {
           state.localMeta = meta;
 
           if (state.tier === "free_key" && meta.durationSec > API_TIER_OPTIONS.free_key.suggestSliceOverSec && state.scope === "full_track") {
-            showToast("免費層省 Token 建議：可於下方護盾一鍵改用「SSM 智慧精華拼貼」");
+            showToast("全曲可保留更多段落。精華拼貼能節省用量，只涵蓋節選。");
           }
           if (state.sliceEnd > meta.durationSec && meta.durationSec > 10) {
             state.sliceEnd = Math.min(meta.durationSec, Math.max(15, state.sliceStart + 60));

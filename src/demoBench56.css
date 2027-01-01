@@ -27,3 +27,12 @@
  .db56 table tr>:is(td,th){padding:9px 4px}
  .db56 .db56-slot{padding:10px}
 }
+#empty56{background:var(--bg-soft);border-radius:12px;padding:14px;line-height:1.8;font-size:14px}
+#body56 .energy58{display:grid;grid-template-columns:1.4em repeat(32,minmax(0,1fr));gap:2px;align-items:center}
+#body56 .energy58 button{display:flex;align-items:flex-end;height:56px;padding:0;background:var(--bg-soft);border:none;border-radius:2px;box-shadow:none}
+#body56 .energy58 button::after{content:"";display:block;width:100%;height:var(--height);border-radius:3px 3px 0 0;background:var(--tab-suno)}
+#body56 .energy58 button:nth-child(-n+33)::after{background:#26867a}
+#body56 .energy58 button:hover{outline:2px solid var(--text-secondary)}
+.scale58{display:flex;justify-content:space-between;font-size:12px;padding-left:2em;color:var(--text-secondary)}
+#body56 .db56 table{margin:12px 0}
+#body56 .db56 button:disabled{opacity:.5;cursor:not-allowed}

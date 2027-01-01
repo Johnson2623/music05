@@ -1,3 +1,4 @@
+import {analyzedFile} from './audioSource.js'
 import {INLINE_SAFE_LIMIT_BYTES,API_TIER_OPTIONS} from './config.js'
 import {plan,ranges,groups,missing,combine} from './plan51.js'
 import {request51,audit} from './engine51.js'
@@ -74,6 +75,7 @@ async function handleAnalyzeClick(action) {
             fromCache: true
           });
           if(state.localMeta?.engine4)hydratedCached.engine4=state.localMeta.engine4;
+          analyzedFile.set(hydratedCached,state.file);
           renderResults(hydratedCached);
           updateTokenShield();
           showToast(`⚡ 已從本機指紋快取秒載入（0 API Token${isFree ? " · 免冷卻" : ""}）`);
@@ -240,7 +242,7 @@ async function handleAnalyzeClick(action) {
             };
           }
 
-          if(isPaid)p.monoInput=!!(clippedInfo.trimmed||clippedInfo.targetSr||state.localMeta?.channels===1)
+          p.monoInput=!!(clippedInfo.trimmed||clippedInfo.targetSr||state.localMeta?.channels===1)
           const map=ranges(clippedInfo,duration)
           if(state.scope==='sliced_highlight_segment'&&!state.localTrim){
             const a=+els.sliceStartInput.value,b=Math.min(duration,+els.sliceEndInput.value)
@@ -297,6 +299,7 @@ async function handleAnalyzeClick(action) {
           setTimeout(()=>{if(!signal.aborted&&!busy)hideStatus()}, 1000);
           signal.throwIfAborted();
           if(state.localMeta?.engine4)finalJson.engine4=state.localMeta.engine4;
+          analyzedFile.set(finalJson,file);
           renderResults(finalJson);
           updateTokenShield();
           showToast(

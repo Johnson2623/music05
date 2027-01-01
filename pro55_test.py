@@ -1,5 +1,9 @@
-"""Paid analysis to report, clipboard, prompts and user corrections, using mocked HTTP."""
+"""Paid or --free analysis to report, clipboard, prompts and user corrections, using mocked HTTP."""
 import copy
+import sys
+
+free = "--free" in sys.argv
+tier = "free_key" if free else "paid_key"
 import functools
 import http.server
 import json
@@ -29,6 +33,8 @@ def section(index, label):
 
 labels = ['Intro', 'Verse', 'Chorus', 'Verse', 'Chorus', 'Interlude',
           'Verse', 'Chorus', 'Bridge', 'Breakdown', 'Final Chorus', 'Outro']
+if free:
+    labels = labels[:7]+['Outro']
 observations = {
     "track_overview": {
         "time_signature": "6/8", "estimated_bpm": 93, "estimated_key": "D minor",
@@ -48,6 +54,8 @@ observations = {
     "lyric_blueprint": {"rhyme_pattern_overall": "free"},
     "suno_export": {"style_long": "chamber soul, smoky alto"},
 }
+if free:
+    observations["sections"][-1].update(end_mmss='00:24', vocal_presence='instrumental')
 markers = [s["timbre_en"] for s in observations["sections"]] + [
     "staggered cross stick", "airy unison doubles", "tight tiled room",
     "suspended warmth", "tape hush", "bass clarinet",
@@ -84,6 +92,9 @@ with tempfile.TemporaryDirectory() as d, sync_playwright() as pw:
                                                 "access-control-allow-headers": "*",
                                                 "access-control-allow-methods": "POST"})
         req = r.request.post_data_json
+        if free:
+            assert req["generationConfig"]["maxOutputTokens"] == 8192
+            assert "timbre_en" in req["systemInstruction"]["parts"][0]["text"]
         calls.append(req["generationConfig"]["responseSchema"])
         response = {"candidates": [{"content": {"parts": [{"text": json.dumps(observations)}]},
                                    "finishReason": "STOP"}],
@@ -127,6 +138,8 @@ with tempfile.TemporaryDirectory() as d, sync_playwright() as pw:
             reference = page.text_content("#fidelityPromptOut")
             for text in (pack, reference):
                 includes(text, expected)
+                if free:
+                    assert '免費 Key' in text and '付費 Pro' not in text
                 if match:
                     blocks = [json.loads(block.split('\n```', 1)[0])
                               for block in text.split('```json\n')[1:]]
@@ -147,8 +160,9 @@ with tempfile.TemporaryDirectory() as d, sync_playwright() as pw:
     page.route("**/*", route)
     page.goto(local)
     page.wait_for_function("!document.body.inert")
-    page.click('[data-tier="paid_key"]')
-    assert not page.is_checked('#paidFastPrepChk') and page.is_visible('#paidTip55')
+    page.click(f'[data-tier="{tier}"]')
+    assert not page.is_checked('#paidFastPrepChk')
+    assert page.is_visible('#freeTip57' if free else '#paidTip55')
     page.fill("#apiKeyInput", secret)
     page.locator("#audioFileInput").set_input_files(str(wav_path))
     page.wait_for_function('stopScan.classList.contains("hidden")', timeout=25000)
@@ -162,14 +176,20 @@ with tempfile.TemporaryDirectory() as d, sync_playwright() as pw:
     props = calls[0]["properties"]["sections"]["items"]["properties"]
     assert {"groove_en", "timbre_en", "vocal_layers_en", "space_en"} <= props.keys(), list(props)
     original = report()
-    assert original["analysis51"]["proDetailVersion"] == 1
+    assert original["analysis51"]["freeDetailVersion" if free else "proDetailVersion"] == 1
     assert "core_instruments" in original["analysis51"]["observed"]["instrumentation"]
-    assert original["api_tier_context"]["user_api_tier"] == "paid_key"
+    assert original["api_tier_context"]["user_api_tier"] == tier
     assert len(original["sections"]) == len(labels)
     reference = original["suno_reference"]
     assert len(reference["sections"]) == len(labels)
     assert reference["track"] and reference["instruments"]
     includes(json.dumps(reference), markers)
+    click('#open56')
+    assert '同檔 Gemini' in page.inner_text('#note56')
+    includes(page.input_value('#prompt56'), markers)
+    assert secret not in page.input_value('#prompt56')
+    assert not page.is_visible('#bench56 table')
+    click('#open56')
     tags = original["suno_export"]["metatag_template"]
     includes(tags, [s["timbre_en"] for s in observations["sections"]])
     assert tags.endswith("[End]")
@@ -182,10 +202,12 @@ with tempfile.TemporaryDirectory() as d, sync_playwright() as pw:
     for width in [320,390,1366]:
         page.set_viewport_size({'width':width,'height':870})
         assert page.evaluate('work53.scrollWidth<=work53.clientWidth+2')
+    assert ('免費 Key' if free else '付費 Pro') in page.inner_text('#refTitle57')
+    if free: page.wait_for_function("!analyzeBtn.disabled", timeout=17000)
     click("#analyzeBtn")
     cached = report()
     assert cached["analysis51"]["cached"] and cached["suno_reference"] == reference
-    print("PASS paid schema, full quiet section, JSON, both platforms, copies and downloads")
+    print("PASS "+tier+" schema, full quiet section, JSON, both platforms, copies and downloads")
 
     page.evaluate("reviewBox.open=true;editTempo.value='137';editKey.value='F major';applyReview.click()")
     corrected = report()
@@ -194,7 +216,7 @@ with tempfile.TemporaryDirectory() as d, sync_playwright() as pw:
     prompts(markers + ["137", "F major"], match=corrected["suno_reference"])
     click("#undoReview")
     assert report()["suno_reference"]["track"] == reference["track"]
-    print("PASS corrected tempo and key, undo preserves Pro observations")
+    print("PASS corrected tempo and key, undo preserves observations")
 
     # An imported report must be the source of truth. Drop stale derived text, retain real observations.
     imported = copy.deepcopy(original)
@@ -228,7 +250,7 @@ with tempfile.TemporaryDirectory() as d, sync_playwright() as pw:
     print("PASS instrumental and partial scope")
 
     # A report from before the new compact profile can have more than 12 sections.
-    legacy = {"api_tier_context": {"user_api_tier": "paid_key"},
+    legacy = {"api_tier_context": {"user_api_tier": tier},
               "track_overview": {"duration_sec": 36, "genre_primary": "chamber soul"},
               "sections": [dict(label="Verse", energy_level=2, start_sec=2*i, end_sec=2*i+2,
                                 arrangement_shift=f"archived layer {i:02}") for i in range(18)]}

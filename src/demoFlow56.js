@@ -4,15 +4,12 @@ const asText=x=>typeof x==='string'?x.trim():''
 const fields=['title_en','title_zh','track_a_styles','track_b_styles','track_c_styles','exclude_styles','lyrics_with_tags']
 const list=x=>Array.isArray(x)?x:[]
 export const platform56={chatgpt:'ChatGPT',gemini:'Gemini'}
-export function demoData56(report,builtin){
+export function demoData56(report,source){
  const r=project55(report)
- if(builtin||report.demo_meta){
-  r.review=r.review.filter(x=>!x.startsWith('舊版報告'))
-  r.coverage.source='虛構編曲範例，時間與音樂特徵為示範設定，無實測音檔。'
-  for(const s of r.sections)s.source='demo'
- }else if(!report.analysis51){
-  r.review=r.review.filter(x=>!x.startsWith('舊版報告'))
-  r.coverage.source='目前報告中的分析與推估，須聽原音檔確認。'
+ r.coverage.source=source
+ if(report.analysis51?.localOnly){
+  r.review=r.review.filter(x=>!x.startsWith('舊版報告')&&!x.startsWith('送交 AI'))
+  if(r.coverage.monoInput)r.review.push('原曲為單聲道，無法核對聲場寬度')
  }
  const raw=report.suno_export||{}
  const name=asText(raw.title_zh)||asText(raw.title_for_suno)
@@ -29,7 +26,7 @@ export function demoData56(report,builtin){
  const sample={title_en:asText(raw.title_for_suno).replace(/^Untitled MIR Blueprint$/i,''),title_zh:asText(raw.title_zh),
   track_a_styles:short,track_b_styles:long,track_c_styles:arc,exclude_styles:exports.exclude_styles,lyrics_with_tags:exports.metatag_template}
  // Download only the fields displayed in the demo, never settings or private draft text.
- const document={demo_meta:{id:'walkthrough56',example:!!(builtin||report.demo_meta),description:'Suno 特徵對照用報告，未附音檔。'},
+ const document={audio_source:{role:'A',description:source},
   track_overview:track,instrumentation:{...p,core_instruments:r.instruments},sections,
   emotion_arc:r.emotion,lyric_blueprint:r.phrasing?{primary_language:r.phrasing.primary_language||'',sections_skeleton:r.phrasing.sections||[]}:undefined,
   suno_reference:r,suno_export:{...exports,title_for_suno:sample.title_en,title_zh:sample.title_zh}}
@@ -39,10 +36,10 @@ export function makePrompt56(d,platform){
  const inst=d.r.track.instrumental===true
  const prompt=directPrompt55(d.document,platform,{ulCtx:{},useUserLyrics:false,isInstrumental:inst})
  return [
-  platform56[platform]+'　｜　Suno 原曲編曲對照練習',
+  platform56[platform]+'　｜　依原曲 A 的分析製作 Suno 編曲指令',
   d.r.coverage.source||'以下為提供的音樂分析報告，未提供原音檔。',
   prompt,
-  '為方便貼回示範區，請只回傳一個合法 JSON 物件，所有值為字串，換行以 JSON 跳脫表示。依序填入 '+fields.join('、')+'，並以 review_zh 補上檢核說明。未知欄可留空，請勿將說明文字或示例占位詞寫入 Suno 四欄。'
+  '為方便貼回原曲比對區，請只回傳一個合法 JSON 物件，所有值為字串，換行以 JSON 跳脫表示。依序填入 '+fields.join('、')+'，並以 review_zh 補上檢核說明。未知欄可留空，請勿將說明文字或示例占位詞寫入 Suno 四欄。'
  ].join('\n')
 }
 export function readReply56(input){

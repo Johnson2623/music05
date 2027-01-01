@@ -69,38 +69,13 @@ with sync_playwright() as pw:
         page.click('#open56')
         assert not page.is_visible('#body56')
 
-    def inspect_case(case, bpm):
-        page.select_option('#song56', case)
-        stage(1)
-        bars = page.locator('#bars56 button')
-        tags = []
-        for bar in bars.all():
-            bar.evaluate('b=>b.click()')
-            tags.append(page.locator('#tag56').evaluate("el=>el.value||el.textContent"))
-        assert len(tags) > 1 and len(set(tags)) > 1, (case, tags)
-        stage(2)
-        text, ref = checked_prompt('chatgpt', case in ['worship', 'current'])
-        other, second = checked_prompt('gemini', case in ['worship', 'current'])
-        assert text != other and ref == second
-        assert ref['track']['estimated_bpm'] == bpm, (case, ref['track'])
-        assert len(ref['sections']) == len(tags)
-        for row, tag in zip(ref['sections'], tags):
-            assert row['label'] in tag, (case, row['label'], tag)
-        if case == 'worship':
-            assert len(tags) == 10 and len(ref['instruments']) == 6
-            assert ref['sections'][0]['start_sec'] == 0
-            assert ref['sections'][-1]['end_sec'] == 240
-            for row, tag in zip(ref['sections'], tags):
-                assert row['timbre_en'] in tag, tag
-        return ref
-
     def reply_test():
         stage(3)
         fields = ['#title56', '#style56', '#exclude56', '#lyrics56']
         for field in fields:
             assert page.locator(field).evaluate('el=>el.readOnly')
         before = [page.input_value(f) for f in fields]
-        assert before[1] and '[Intro' in before[3]
+        assert before[1] and '[' in before[3]
         reply = ['Demo', 'B here', 'X', '[Intro]']
         raw = dict(zip(['title_en', 'track_b_styles', 'exclude_styles', 'lyrics_with_tags'], reply))
         page.locator('#reply56').evaluate("""el=>{
@@ -120,25 +95,15 @@ with sync_playwright() as pw:
         page.locator('#reset56').evaluate('b=>b.click()')
         assert [page.input_value(f) for f in fields] == before
 
+    import sys
+    def audio(ext):
+        return next((ROOT.parent/'attachments').glob('*/*.'+ext))
+    f1,f2=sys.argv[1:3] if len(sys.argv)>=3 else (audio('m4a'),audio('mp4'))
+    def load(slot,file):
+        page.set_input_files('[data-slot56='+slot+'] input',file)
+        page.wait_for_selector('#audio56 [data-stop]',state='hidden',timeout=90000)
+        print(page.inner_text('#audio56 [role=status]'),errors)
     assert not page.is_visible('#body56')
-    empty = project()
-    open_panel()
-    assert page.input_value('#song56') == 'worship'
-    assert page.locator('#song56 option[value=current]:enabled').count() == 0
-    inspect_case('worship', 80)
-    reply_test()
-    for width in [320, 390, 1280]:
-        page.set_viewport_size({'width': width, 'height': 860})
-        for step in range(1, 5):
-            stage(step)
-            assert page.evaluate("""document.documentElement.scrollWidth<=innerWidth+1 &&
-                 body56.scrollWidth<=body56.clientWidth+2"""), (width, step)
-    for idx, bpm in enumerate([72, 68, 104, 124, 84, 132, 78, 92, 164, 80]):
-        inspect_case(str(idx), bpm)
-    close_panel()
-    assert empty == project()
-    print('PASS offline walkthrough, 11 cases, full section tags, platform prompts, paste/reset, 3 widths')
-
     page.evaluate("""values=>{
         demoStyleSelect.value='2'
         loadDemoBtn.click()
@@ -147,17 +112,81 @@ with sync_playwright() as pw:
            el.dispatchEvent(new Event('input',{bubbles:true}))
         })
     }""", PRIVATE)
-    current = project()
-    assert current['workspace']['title'] == PRIVATE[3] and current['lyrics'] == PRIVATE[0]
+    current=project()
     open_panel()
-    assert page.locator('#song56 option[value=current]:enabled').count() == 1
-    ref = inspect_case('current', 104)
-    assert ref['track']['genre_primary'] == current['report']['track_overview']['genre_primary']
-    inspect_case('worship', 80)
+    assert not page.is_visible('#flow56') and not page.is_visible('#workspace56')
+    assert page.is_disabled('[data-slot56=b] [data-pick]')
+    assert not page.input_value('#prompt56')
+    load('a',f1)
+    assert page.is_visible('#flow56')
+    print(page.inner_text('#track56'))
+    with page.expect_download() as download:
+        page.click('#down56')
+    data=json.loads(download.value.path().read_text())
+    assert 'demo_meta' not in data
+    assert data['sections'] and all(s['source']=='DSP' for s in data['sections'])
+    stage(2)
+    text,ref=checked_prompt('chatgpt',True)
+    other,second=checked_prompt('gemini',True)
+    assert '舊版報告' not in text
+    assert text!=other and ref==second==data['suno_reference']
+    assert Path(f1).name not in text and data['audio_source']['filename']==Path(f1).name
+    reply_test()
+    stage(4)
+    assert page.is_visible('[data-wait]') and not page.is_visible('#bench56 table')
+    load('b',f1)
+    assert '完全相同' in page.inner_text('#audio56')
+    assert not page.is_visible('#bench56 table')
+    # Distinct user files as controls for data flow and local A/B switching only.
+    load('b',f2)
+    assert page.is_visible('#bench56 table')
+    assert page.locator('.energy58 button').count()==64
+    print(page.inner_text('#bench56 table'))
+    page.click('.energy58 button:nth-child(18)')
+    times=page.eval_on_selector_all('#audio56 audio','aa=>aa.map(a=>a.currentTime/a.duration)')
+    assert all(abs(t-.5)<.01 for t in times),times
+    page.click('[data-switch]')
+    page.wait_for_function("!document.querySelector('[data-slot56=b] audio').paused")
+    page.click('[data-switch]')
+    page.wait_for_function("!document.querySelector('[data-slot56=a] audio').paused")
+    assert page.eval_on_selector('[data-slot56=b] audio','a=>a.paused')
+    page.click('[data-pause]')
+    page.check('[data-lock]')
+    page.eval_on_selector('[data-slot56=b] audio','a=>a.currentTime=5')
+    page.click('[data-play=b]')
+    page.wait_for_function("!document.querySelector('[data-slot56=b] audio').paused")
+    assert page.eval_on_selector('[data-slot56=b] audio','a=>a.currentTime<8')
+    page.click('[data-pause]')
+    page.locator('.db56-checks select').first.select_option(label='有差異')
+    with page.expect_download() as download:
+        page.click('[data-export]')
+    ab=json.loads(download.value.path().read_text())
+    assert ab['A']['filename']==Path(f1).name and ab['B']['filename']==Path(f2).name
+    assert ab['rows'][0][1]==ref['track']['estimated_bpm']
+    assert '有差異' in ab['listening'].values()
+    assert not any(x in json.dumps(ab) for x in PRIVATE)
+    for width in [320,390,1280]:
+        page.set_viewport_size({'width':width,'height':860})
+        for step in range(1,5):
+            stage(step)
+            assert page.evaluate("""document.documentElement.scrollWidth<=innerWidth+1 &&
+                 body56.scrollWidth<=body56.clientWidth+2"""),(width,step)
+    page.locator('#demo56').screenshot(path='/tmp/ab58.png')
+    page.click('[data-slot56=a] [data-remove]')
+    assert not page.is_visible('#flow56') and not page.input_value('#prompt56')
+    assert not page.locator('#audio56 audio[src]').count()
+    assert not page.locator('#bench56 tr td').count()
+    assert page.locator('.db56-checks select').first.input_value()=='未核對'
+    load('a',dict(name='invalid.mp3',mimeType='audio/mpeg',buffer=b'invalid'))
+    assert not page.is_visible('#flow56')
     close_panel()
-    assert current == project()
-    assert page.input_value('#apiKeyInput') == PRIVATE[2]
+    assert current==project()
+    page.set_input_files('#audioFileInput',f2)
+    page.wait_for_function("!workspace56.hidden",timeout=90000)
+    open_panel()
+    assert page.is_visible('#flow56')
+    assert Path(f2).name in page.inner_text('#track56')
     assert not errors, errors
     assert not external, external
-    print('PASS private workspace unchanged, current report opt-in, clipboard, no network')
+    print('PASS local original and independent B, both prompts, playback, 3 widths, export, reset, workspace, no network')
     browser.close()
