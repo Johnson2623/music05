@@ -1,3 +1,4 @@
+import {canonical54,section54,bare54} from './craft54.js'
 import {beats53} from './compact53.js'
 import {state,$} from './state.js'
 import {GEMINI_API_BASE} from './config.js'
@@ -56,6 +57,7 @@ try{
 for(const d of drafts)for(const k of ['genre','mood','instruments',...Object.keys(extra5),...Object.keys(prefs5)])if(typeof d[k]!=='string')d[k]=''
 let index=0
 try{index=[0,1,2].includes(+localStorage.getItem(storage+'.active'))?+localStorage.getItem(storage+'.active'):0}catch{}
+for(const d of drafts){if(d.voice53)d.voice=d.voice53;delete d.voice53}
 const current=()=>drafts[index]
 const fields=[...box.querySelectorAll('[data-f]')]
 const ref=()=>state.lastResult?.track_overview
@@ -80,13 +82,13 @@ function parse(d){
  const blocks=[]
  for(const line of d.words.split('\n')){
   const tag=line.trim().match(/^\[([^\]]+)\]$/)
-  if(tag)blocks.push({name:tag[1],lines:[]})
+  if(tag&&section54(line))blocks.push({name:tag[1].split(/[|｜·]/)[0].trim().replace(/ (\d+)$/,' #$1'),lines:[]})
   else if(blocks.length)blocks.at(-1).lines.push(line)
   else if(line.trim())blocks.push({name:'Verse',lines:[line]})
  }
  return {parts,blocks,warning}
 }
-const match=(a,b)=>a.name.trim().toLowerCase()===b.name.trim().toLowerCase()
+const match=(a,b)=>canonical54(a.name)===canonical54(b.name)
 function compose(d){
  const {parts,blocks,warning}=parse(d)
  const inst=d.voice==='Instrumental'
@@ -98,14 +100,17 @@ function compose(d){
  const styles=d.custom??[d.genre,d.mood,d.instruments,d.style,d.idea,valid?d.tempo+' BPM':'',d.key,d.voice53||d.voice,inst?'':d.language,d.meter,d.playing,d.drums,d.bass,inst?'':d.singing,d.mix].filter(Boolean).join(', ')
  if(styles.length>1000)warning.push('Styles 偏長，請確認平台限制')
  if(inst&&d.words.trim())warning.push('純配樂已保留草稿並略過歌詞')
- const lyrics=parts.map(p=>{
+ let lyrics=parts.map(p=>{
   const i=blocks.findIndex(b=>match(p,b))
   const lines=inst||i<0?[]:blocks.splice(i,1)[0].lines
   if(lines.filter(x=>x.trim()).length>p.bars)warning.push(p.name+' 歌詞較密')
   if(!inst&&!lines.join('').trim()&&/verse|chorus|主歌|副歌/i.test(p.name))warning.push(p.name+' 尚缺歌詞')
   return '['+[p.name,p.bars+' bars',p.note].filter(Boolean).join(' · ')+']\n'+lines.join('\n')
  }).join('\n\n')
- if(!inst&&blocks.length)warning.push('未配對歌詞未輸出，請依標籤排列或補段落 '+blocks.map(x=>x.name).join('、'))
+ if(!inst&&d.words.trim()&&(blocks.some(b=>b.lines.some(l=>l.trim()))||bare54(lyrics)!==bare54(d.words))){
+  lyrics=d.words
+  warning.push('歌詞與編曲順序或標籤未配對，保留完整歌詞。可按「依歌詞標籤排列」調整。')
+ }
  let prev=-1
  for(const line of d.cues.split('\n').filter(x=>x.trim())){
   const m=line.trim().match(/^(\d+(?:\.\d+)?)\s+.+/)
@@ -119,6 +124,8 @@ function compose(d){
 const video=$('vid5'),audio=$('aud5')
 function render(){
  const d=current(),r=compose(d)
+ const sel=box.querySelector('[data-f=voice]')
+ if(!Array.from(sel.options).some(o=>o.value===d.voice))sel.add(new Option(d.voice||'未指定',d.voice))
  for(const f of fields)if(f.value!==d[f.dataset.f])f.value=d[f.dataset.f]
  for(const b of box.querySelectorAll('[data-slot]'))b.setAttribute('aria-pressed',+b.dataset.slot===index)
  $('style5').value=r.styles
@@ -128,9 +135,9 @@ function render(){
  if(video.duration)r.warning.push('與影片相差 '+(r.seconds-video.duration).toFixed(1)+' 秒')
  $('check5').textContent=[r.meterName+' 預估 '+r.seconds+' 秒',...r.warning].join('　·　')
  $('reply5').textContent=d.reply
- try{localStorage.setItem(storage,JSON.stringify(drafts));localStorage.setItem(storage+'.active',index);$('save5').textContent='已存於本機'}catch{$('save5').textContent='儲存失敗，請匯出'}
+ try{localStorage.setItem(storage,JSON.stringify(drafts));localStorage.setItem(storage+'.active',index);$('save5').textContent='已存於本機';return true}catch{$('save5').textContent='儲存失敗，請匯出';return false}
 }
-function edit(values){if(values.voice&&!values.voice53)delete current().voice53;Object.assign(current(),values,{reply:''});render()}
+function edit(values){if(values.voice&&!values.voice53)delete current().voice53;Object.assign(current(),values,{reply:''});return render()}
 for(const f of fields)f.oninput=()=>edit({[f.dataset.f]:f.value})
 $('style5').oninput=e=>edit({custom:e.target.value})
 $('reset5').onclick=()=>edit({custom:null})
@@ -309,5 +316,24 @@ export function read53(i){
  return {...d,styles:compose(d).styles}
 }
 export function commit53(i,values){
- index=i;edit(values)
+ const old=drafts[i],oldIndex=index
+ index=i;drafts[i]={...old}
+ if(edit(values))return true
+ drafts[i]=old;index=oldIndex;render();return false
+}
+
+export const versions54=()=>({active:index,items:structuredClone(drafts)})
+export function checkVersions54(obj){
+ if(!obj||!Array.isArray(obj.items)||obj.items.length!==3||![0,1,2].includes(obj.active))throw Error('版本資料無效')
+ return {active:obj.active,items:obj.items.map(item=>{
+  const keys=['style','tempo','key','voice','exclude','form','words','idea','cues','reply','genre','mood','instruments',...Object.keys(extra5),...Object.keys(prefs5)]
+  if(!item||keys.some(k=>typeof item[k]!=='string')||!(item.custom===null||typeof item.custom==='string'))throw Error('創作草稿格式不完整')
+  return Object.fromEntries([...keys,'custom'].map(k=>[k,item[k]]))
+ })}
+}
+export function replaceVersions54(data){
+ const prev=versions54()
+ drafts=data.items;index=data.active
+ if(render())return
+ drafts=prev.items;index=prev.active;render();throw Error('儲存空間不足')
 }

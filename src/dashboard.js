@@ -77,9 +77,9 @@ import { renderBenchmarkLabHtml } from './benchmark.js';
           <div class="copy-block">
             <div class="copy-head">
               <div><strong>${escapeHtml(title)}</strong> ${countBadge}</div>
-              <button type="button" class="sm copy-trigger" data-copy-idx="${idx}">複製</button>
+              <button type="button" class="sm copy-trigger" data-copy-idx="${idx}" ${str.trim()?"":"disabled"}>複製</button>
             </div>
-            <pre class="code-out">${escapeHtml(str)}</pre>
+            ${opts.apply&&str.trim()?'<button class="sm" type="button" data-field54="'+opts.apply+'" data-value54="'+idx+'">套用至編輯器</button><span class="hint" data-source-note54></span>':''}<pre class="code-out">${escapeHtml(str)||'尚無資料'}</pre>
           </div>`;
       }
 
@@ -147,7 +147,20 @@ import { renderBenchmarkLabHtml } from './benchmark.js';
 
       function renderResults(data) {
         syncReview(data);
-        if(state.lastResult!==data)state.fidelityDirectResult=null
+        if(state.lastResult!==data){
+          state.fidelityDirectResult=null
+          state.fidAbort54?.abort()
+          state.evalAbort54?.abort()
+          state.evalTarget54='original'
+          state.sunoEvalReport=null
+          state.sunoEvalHistory=[]
+          state.sunoEvalRound1Styles=''
+          state.evalExclude54=undefined;state.evalLyrics54='';state.evalSettings54=''
+          state.sunoEvalSubjNote=''
+          state.sunoEvalQuickIssues=[]
+          if(state.sunoEvalUrl)URL.revokeObjectURL(state.sunoEvalUrl)
+          state.sunoEvalUrl='';state.sunoEvalMeta=null;state.sunoEvalFile=null
+        }
         state.lastResult = data;
         refresh53(data);
         document.dispatchEvent(new Event("studio-report"));
@@ -342,15 +355,15 @@ import { renderBenchmarkLabHtml } from './benchmark.js';
         const fLyricUi = renderFidelityLyricsStatusBadgeInfo(fLyricCtx);
         const fResolved = resolveFidelityLanguageAndMode(data);
         const fPreAnchor = precompileSunoGoldenAnchor(data, data === DEMO_RESULT ? null : state.localMeta, fResolved);
-        const fAnchorCopyIdx = registerCopy(fPreAnchor.goldenAnchor);
-        const fExclCopyIdx = registerCopy(fPreAnchor.dynamicExclude);
+
+
         const canDirectApi = state.tier !== "no_key" && Boolean(state.apiKey.trim());
         (els.tabSunoFields || $("tab-suno-fields")).innerHTML = `
           <div class="fidelity-prompt-card">
-            <div class="fidelity-prompt-kicker">測試上傳樂曲的分析與還原能力</div>
+            <div class="fidelity-prompt-kicker">原曲分析參考 · 三種編曲方向</div>
             <div class="fidelity-prompt-head">
               <div class="fidelity-prompt-title">
-                <span>原曲樂曲元素＋歌詞風格訴求「最高程度還原」Prompt（v41：5 維度仲裁 × 預編譯黃金骨幹 × Track A/B/C × 8 維度回測）</span>
+                <span>AI 風格參考指令</span>
                 <span id="fidelityPromptLen" class="char-count">${fidelityPromptText.length.toLocaleString()} 字元</span>
               </div>
               <div class="fidelity-prompt-actions">
@@ -359,22 +372,26 @@ import { renderBenchmarkLabHtml } from './benchmark.js';
                   <button type="button" class="fidelity-seg-btn${fTgt === "chatgpt" ? " active" : ""}" data-fidelity-target="chatgpt">ChatGPT 版</button>
                   <button type="button" class="fidelity-seg-btn${fTgt === "gemini" ? " active" : ""}" data-fidelity-target="gemini">Gemini 版</button>
                 </div>
-                <button type="button" class="sm fidelity-copy-btn" data-action="copy-fidelity-prompt">複製最高程度還原 Prompt</button>
-                <button type="button" id="fidelityDirectBtn" class="sm soft-accent" data-action="run-fidelity-direct" title="${canDirectApi ? `直接使用 ${state.modelId} 於本頁 SSE 直出 Track A/B/C 還原包` : "請先於步驟 1 輸入免費／付費 Gemini API Key"}">⚡ 用 API Key 本頁直出還原包</button>
+                <button type="button" class="sm fidelity-copy-btn" data-action="copy-fidelity-prompt">複製風格指令</button>
+                <button type="button" id="fidelityDirectBtn" class="sm soft-accent" data-action="run-fidelity-direct" title="${canDirectApi ? `直接使用 ${state.modelId} 於本頁 SSE 直出 Track A/B/C 還原包` : "請先於步驟 1 輸入免費／付費 Gemini API Key"}">送交 Gemini 生成三方案</button>
                 <button type="button" class="sm" data-action="download-fidelity-prompt">下載 .txt</button>
               </div>
             </div>
-            <div class="hint" style="margin-bottom:8px;">端對端三環節（v41）：① <strong>高訊噪比全息藍圖</strong>（去冗餘減 25–30%＋Pro 逐段和弦差分＋MIR v4 實測呼吸）→ ② <strong>5 維度仲裁＋前 160 字元黃金骨幹＋Track A/B/C</strong>（支援複製或本頁 SSE 直出）→ ③ <strong>8 維度 MIR v4 深度回測＋多輪分數追蹤＋最小差分 Diff Patch</strong>。</div>
+            <div class="hint" style="margin-bottom:8px;">本區依原曲報告與下方的帶詞設定生成，四欄快照只套用於上方對話指令包。複製與下載在本機完成。直接生成會送出文字至 Gemini，可能依方案計費。生成方案共用歌名、歌詞及排除詞，草稿則各自保存。</div>
+            <div class="bar5"><span id="model54"></span>
+            <label>輸出上限<select id="capF54"><option>4096</option><option>8192</option><option selected>16384</option></select></label>
+            <label>最多額外請求<select id="retryF54"><option>0</option><option>1</option><option>2</option><option>3</option></select></label>
+            <button type="button" id="cancelF54" disabled>取消生成</button></div>
             <div class="fidelity-anchor-strip">
               <div class="fidelity-anchor-head">
-                <strong>★ 預編譯 Suno v6 核心風格骨幹（${fPreAnchor.anchorLen} 字元）＋ 動態防漂移 Exclude</strong>
+                <strong>★ 核心風格骨幹（<span id="anchorLen54">${fPreAnchor.anchorLen}</span> 字元）與 Exclude</strong>
                 <div class="nb-item-actions">
-                  <button type="button" class="suno-mini-btn copy-trigger" data-copy-idx="${fAnchorCopyIdx}">複製骨幹</button>
-                  <button type="button" class="suno-mini-btn copy-trigger" data-copy-idx="${fExclCopyIdx}">複製 Exclude</button>
+                  <button type="button" class="suno-mini-btn copy-trigger" data-copy-id54="fidelityAnchorPreview">複製骨幹</button>
+                  <button type="button" class="suno-mini-btn copy-trigger" data-copy-id54="excludePreview54">複製 Exclude</button>
                 </div>
               </div>
               <div id="fidelityAnchorPreview" class="fidelity-anchor-code">${escapeHtml(fPreAnchor.goldenAnchor)}</div>
-              <div class="hint">動態防漂移 Exclude 候選：<code>${escapeHtml(fPreAnchor.dynamicExclude)}</code></div>
+              <div class="hint">動態防漂移 Exclude 候選：<code id="excludePreview54">${escapeHtml(fPreAnchor.dynamicExclude)}</code></div>
             </div>
             <div id="fidelityLyricsBar" class="fidelity-lyrics-bar${fLyricUi.barCls}">
               <label class="fidelity-lyrics-toggle">
@@ -387,19 +404,24 @@ import { renderBenchmarkLabHtml } from './benchmark.js';
               </div>
             </div>
             <div id="fidelityDirectStatus" class="nb-alchemy-status hidden"></div>
-            <div id="fidelityDirectOutWrap">${renderFidelityDirectOutputHtml()}</div>
+            <details id="partial54" hidden><summary>部分回覆（僅供檢查）</summary><pre class="code-out"></pre></details><div id="fidelityDirectOutWrap">${renderFidelityDirectOutputHtml()}</div>
             <pre id="fidelityPromptOut" class="code-out">${escapeHtml(fidelityPromptText)}</pre>
             ${renderBenchmarkLabHtml()}
           </div>
-          ${renderCopyBlock("原創參考歌名（Suno Title / 中文對照）", `${suno.title_for_suno || ""} / ${suno.title_zh || ""}`)}
-          ${renderCopyBlock("Style 短版（精簡標籤）", suno.style_short, { showLen: true, limit: 200 })}
-          ${renderCopyBlock("Style 長版（完整編曲製作描述）", suno.style_long, { showLen: true, limit: 900 })}
-          ${renderCopyBlock("Exclude Styles（負面排除標籤）", suno.exclude_styles)}
-          ${renderCopyBlock("Suno Lyrics 結構標籤模板（含 [End]）", suno.metatag_template, { showLen: true })}
+          <details class="analysisFold" id="sourceFields54"><summary>原曲分析參考 · 七項輸出（不隨草稿更動）</summary>
+          <p class="hint">來源為目前報告。短長版字數為建議，編輯器另有字元目標。切點僅供參考。</p>
           <div class="form-grid">
-            ${renderCopyBlock("Extend Part 1 建議切點", suno.extend_part_1_cue)}
-            ${renderCopyBlock("Extend Part 2 建議銜接", suno.extend_part_2_cue)}
+          ${renderCopyBlock("原曲報告 · 英文參考歌名",(/^Untitled MIR Blueprint$/i.test(suno.title_for_suno)?'':suno.title_for_suno),{apply:'title'})}
+          ${renderCopyBlock("原曲報告 · 中文參考歌名",suno.title_zh,{apply:'title'})}
           </div>
+          ${renderCopyBlock("原曲報告 · Styles 短版",suno.style_short,{showLen:true,limit:200,apply:'style'})}
+          ${renderCopyBlock("原曲報告 · Styles 長版",suno.style_long,{showLen:true,limit:900,apply:'style'})}
+          ${renderCopyBlock("原曲報告 · Exclude Styles",suno.exclude_styles,{apply:'exclude'})}
+          ${renderCopyBlock("原曲報告 · Lyrics 結構模板",suno.metatag_template,{showLen:true,apply:'words'})}
+          <div class="form-grid">
+            ${renderCopyBlock("原曲報告 · Extend Part 1 建議切點",suno.extend_part_1_cue)}
+            ${renderCopyBlock("原曲報告 · Extend Part 2 建議銜接",suno.extend_part_2_cue)}
+          </div></details>
         `;
 
         const cueBlocks = Array.isArray(dv.structure_cue_blocks) ? dv.structure_cue_blocks : [];
@@ -446,6 +468,21 @@ import { renderBenchmarkLabHtml } from './benchmark.js';
       }
 export { registerCopy, syncExpandPageBar, renderEmptyDashboardPlaceholders, expandPageDashboard, collapsePageDashboard, renderResults };
 
+function compareFields54(){
+  const details=$('sourceFields54')
+  if(!details?.open)return
+  for(const button of details.querySelectorAll('[data-field54]')){
+    const k=button.dataset.field54,source=copyStore[Number(button.dataset.value54)]||''
+    const current=$('w53'+k)?.value||''
+    const note=button.parentElement.querySelector('[data-source-note54]')
+    if(!note)continue
+    note.textContent=(current===source?'　與四欄相同':current?'　與四欄不同':'　四欄尚未填寫')+
+      (k==='style'?' · 目標 '+($('w53limit')?.value||'—')+' 字元':'')
+  }
+}
+document.addEventListener('toggle',e=>{if(e.target.id==='sourceFields54')compareFields54()},true)
+document.addEventListener('input',e=>{if(e.target.id?.startsWith('w53'))compareFields54()})
+document.addEventListener('click',e=>{if(e.target.closest('#work53'))queueMicrotask(compareFields54)})
 function evidenceView({acoustic_evidence:e,analysis_windows:windows}){
   const pulse=e.tempo_candidates?.join?.(" / ")||"";
   const key=e.key_candidates?.map?.(k=>k.name).join(" / ")||"";

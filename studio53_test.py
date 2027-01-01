@@ -23,8 +23,10 @@ with sync_playwright() as pw:
  assert '重疊' in p.inner_text('#w53health')
  p.click('#w53trim');p.click('#w53clean')
  assert p.input_value('#w53exclude')=='drums'
+ p.click('[data-sub54=style]')
  p.fill('#w53tempo','72');p.fill('#w53meter','6/8')
  p.evaluate("""()=>{userLyricsInput.value='[Verse]\\n測試一\\n[Chorus]\\n測試二';userLyricsInput.dispatchEvent(new Event('input'))}""")
+ p.click('[data-sub54=quick]')
  p.click('#w53original')
  assert '逐字一致' in p.text_content('#w53plan') and '126' in p.text_content('#w53plan')
  assert not p.is_disabled('#w53two')

@@ -14,7 +14,11 @@ import { updateNotebookAlchemyModeUI } from './notebook.js';
 import {open52} from './web52.js';
 import { syncExpandPageBar, expandPageDashboard, collapsePageDashboard } from './dashboard.js';
 import { bindEvents } from './events.js';
+document.addEventListener('click',e=>{
+  if(e.target.closest('[data-tier]'))queueMicrotask(updateFidelityPromptUI)
+})
 document.addEventListener("change", (e) => {
+        if(e.target===els.modelSelect)queueMicrotask(updateFidelityPromptUI)
         const fidUlChk = e.target.closest("#fidelityIncludeUserLyricsChk");
         if (fidUlChk) {
           state.fidelityIncludeUserLyrics = Boolean(fidUlChk.checked);
@@ -29,6 +33,7 @@ document.addEventListener("change", (e) => {
           }
           return;
         }
+        if(e.target.id==='benchTarget54'){state.evalAbort54?.abort();state.evalTarget54=+e.target.value;return}
         const evalInput = e.target.closest("#sunoEvalFileInput");
         if (evalInput && evalInput.files?.[0]) {
           const f = evalInput.files[0];
@@ -38,7 +43,10 @@ document.addEventListener("change", (e) => {
       });
 
       document.addEventListener("input", (e) => {
-        if (e.target && e.target.id === "benchR1StylesInput") {
+        if(e.target.id==='benchExclude54'){
+          state.evalExclude54=e.target.value
+          refreshBenchPatchPreview()
+        }else if (e.target && e.target.id === "benchR1StylesInput") {
           state.sunoEvalRound1Styles = e.target.value;
           refreshBenchPatchPreview();
         } else if (e.target && e.target.id === "benchSubjNoteInput") {
@@ -302,115 +310,38 @@ async function start(){
         }
       };
 
-      const sunoSkeletonSelect = document.getElementById("sunoSkeletonSelect");
-      const reapplySkeletonBtn = document.getElementById("reapplySkeletonBtn");
-
-      function readSavedSkeletonKey() {
-        try {
-          const raw = storage.getItem(STORAGE_KEY);
-          const parsed = raw ? JSON.parse(raw) : null;
-          return parsed && typeof parsed.sunoSkeletonPreset === "string" ? parsed.sunoSkeletonPreset : "";
-        } catch {
-          return "";
-        }
+      const worship54=[
+        ['Contemporary Worship','Intro,Verse,Pre-Chorus,Chorus,Verse 2,Chorus,Bridge,Final Chorus,Outro'],
+        ['Praise & Worship','Intro,Verse,Chorus,Interlude,Verse 2,Chorus,Bridge,Chorus,End'],
+        ['Gospel Choir','Intro,Lead,Choir Response,Verse,Choir Response,Bridge,Choir Vamp,End'],
+        ['Modern Hymn','Intro,Verse 1,Verse 2,Refrain,Verse 3,Final Refrain,Outro'],
+        ['Acoustic Worship','Acoustic Intro,Verse,Chorus,Instrumental,Verse 2,Soft Chorus,Outro'],
+        ['敬拜漸進高潮','Intro,Quiet Verse,Chorus,Build,Bridge,Full Chorus,Outro'],
+        ['會眾大合唱','Intro,Lead,Call and Response,Unison Chorus,Bridge,Choir,Final Chorus,End'],
+        ['自由敬拜延伸段','Intro,Verse,Chorus,Instrumental,Free Worship,Vamp,Refrain,Outro']
+      ]
+      const select=document.getElementById('sunoSkeletonSelect')
+      const group=document.createElement('optgroup')
+      group.label='3. 敬拜與讚美'
+      worship54.forEach(([label,seq],i)=>{
+        const key='worship_'+i
+        SUNO_SKELETON_PRESETS[key]={label,text:seq.split(',').map(x=>'['+x+']').join('\n')}
+        group.append(new Option(label,key))
+      })
+      select.append(group)
+      const mirror=document.getElementById('packSkeleton54')
+      mirror.replaceChildren(...Array.from(select.children,x=>x.cloneNode(true)))
+      function choose54(key){
+        const item=Object.hasOwn(SUNO_SKELETON_PRESETS,key)?SUNO_SKELETON_PRESETS[key]:null
+        state.sunoSkeletonPreset=select.value=mirror.value=item?key:''
+        state.skeleton54=item?{label:item.label,sequence:item.text.split('\n').filter(x=>/^\[.+\]$/.test(x)).join(' → ')}:null
+        updateSunoPackPreview()
       }
+      let saved=''
+      try{saved=JSON.parse(storage.getItem(STORAGE_KEY)||'{}').sunoSkeletonPreset}catch{}
+      choose54(saved)
+      for(const control of [select,mirror])control.onchange=()=>{choose54(control.value);saveState();showToast(control.value?'指令已加入段落架構，原詞不變':'已恢復自動架構')}
 
-      function persistSkeletonKey(key) {
-        state.sunoSkeletonPreset = key || "";
-        try {
-          const raw = storage.getItem(STORAGE_KEY);
-          const parsed = raw ? JSON.parse(raw) : {};
-          parsed.sunoSkeletonPreset = state.sunoSkeletonPreset;
-          storage.setItem(STORAGE_KEY, JSON.stringify(parsed));
-        } catch {
-          saveState();
-        }
-      }
-
-      function syncReapplySkeletonBtn() {
-        if (!reapplySkeletonBtn || !sunoSkeletonSelect) return;
-        const activeKey = sunoSkeletonSelect.value;
-        reapplySkeletonBtn.disabled = !(activeKey && SUNO_SKELETON_PRESETS[activeKey]);
-      }
-
-      function parseLyricsToTextBlocks(raw) {
-        // 移除舊的純標籤行，保留所有歌詞本文，並以空行分段
-        const normalized = String(raw || "").replace(/\r\n?/g, "\n");
-        const rawBlocks = normalized.split(/\n\s*\n+/);
-        const blocks = [];
-        for (const blk of rawBlocks) {
-          const lines = blk
-            .split("\n")
-            .map((line) => line.trimEnd())
-            .filter((line) => {
-              const t = line.trim();
-              if (!t) return false;
-              // 略過純 [Section] 或 [Section | ...] 標籤行
-              if (/^\[[^\]]+\]$/.test(t)) return false;
-              return true;
-            });
-          if (lines.length > 0) {
-            blocks.push(lines.join("\n"));
-          }
-        }
-        return blocks;
-      }
-
-      function getSkeletonSequenceString(key) {
-        const preset = SUNO_SKELETON_PRESETS[key];
-        if (!preset) return "";
-        return preset.text
-          .split("\n")
-          .map((s) => s.trim())
-          .filter((s) => /^\[[^\]]+\]$/.test(s))
-          .join(" → ");
-      }
-
-      function applySkeletonPreset(key, { isReapply = false } = {}) {
-        const preset = SUNO_SKELETON_PRESETS[key];
-        if (!preset) return false;
-
-        // v52-r23：不修改「貼上你的現成歌詞」輸入框，僅記錄指定音樂架構並交由 ChatGPT / Gemini 處理
-        persistSkeletonKey(key);
-        if (sunoSkeletonSelect) sunoSkeletonSelect.value = key;
-        syncReapplySkeletonBtn();
-        if (typeof updateSunoPackPreview === "function") updateSunoPackPreview();
-        const seq = getSkeletonSequenceString(key);
-        showToast(`${isReapply ? "已重新指定段落音樂架構" : "已指定段落音樂架構"}給 AI：${preset.label}（原詞保留不變）`);
-        if (seq && els.sunoPackStats) {
-          els.sunoPackStats.title = `指定音樂架構：${seq}`;
-        }
-        return true;
-      }
-
-      if (sunoSkeletonSelect) {
-        const savedKey = readSavedSkeletonKey();
-        if (savedKey && SUNO_SKELETON_PRESETS[savedKey]) {
-          state.sunoSkeletonPreset = savedKey;
-          sunoSkeletonSelect.value = savedKey;
-        }
-        syncReapplySkeletonBtn();
-
-        sunoSkeletonSelect.addEventListener("change", () => {
-          const key = sunoSkeletonSelect.value;
-          if (!key || !SUNO_SKELETON_PRESETS[key]) {
-            syncReapplySkeletonBtn();
-            return;
-          }
-          applySkeletonPreset(key, { isReapply: false });
-        });
-      }
-
-      if (reapplySkeletonBtn && sunoSkeletonSelect) {
-        reapplySkeletonBtn.addEventListener("click", () => {
-          const key = sunoSkeletonSelect.value || state.sunoSkeletonPreset || "";
-          if (!key || !SUNO_SKELETON_PRESETS[key]) {
-            syncReapplySkeletonBtn();
-            return;
-          }
-          applySkeletonPreset(key, { isReapply: true });
-        });
-      }
 }
 start().catch(e=>{document.getElementById('dbState').textContent="啟動失敗："+e.message;console.error(e)}).finally(()=>{document.body.inert=false});
 export { closeOfflineModal };

@@ -4,7 +4,7 @@ import { escapeHtml } from './utils.js';
 import { startCooldown } from './routing.js';
 import { buildSystemInstruction, buildUserPromptText } from './prompts.js';
 import { sleep, createApiError, parseJsonResilient } from './network.js';
-import { NB_STAGE2_DIRECTIONS, buildStage2SelectOptionsHtml, NB_ALCHEMY_SCHEMA, setNbAlchemyStatus, updateNotebookAlchemyModeUI, buildNotebookAlchemyPrompt } from './notebook.js';
+import { getEnabledNotebookSources, NB_STAGE2_DIRECTIONS, buildStage2SelectOptionsHtml, NB_ALCHEMY_SCHEMA, setNbAlchemyStatus, updateNotebookAlchemyModeUI, buildNotebookAlchemyPrompt } from './notebook.js';
 // v46：純文字煉金與直接產詞結果解析器（相容 【標題】、Markdown ### / **標題** 與 【完整歌詞】 保留段落空行）
       function parsePlainTextAlchemy(rawText) {
         const cleaned = String(rawText || "")
@@ -28,21 +28,22 @@ import { NB_STAGE2_DIRECTIONS, buildStage2SelectOptionsHtml, NB_ALCHEMY_SCHEMA, 
         const detectSectionKey = (hdr) => {
           const h = String(hdr || "").replace(/[*#_`：:\s\[\]【】]/g, "");
           if (!h) return null;
-          if (/(原創歌名|歌名提案|^歌名$|曲名)/.test(h)) return "song_title";
-          if (/(sunostyles|sunoexclude|排除詞|風格標籤)/i.test(h)) return "_suno_meta";
+          if (/(原創歌名|歌名提案|^歌名$|曲名|^title$)/i.test(h)) return "song_title";
+          if (/(exclude|排除詞)/i.test(h)) return "exclude_styles";
+          if (/(styles|風格標籤)/i.test(h)) return "styles";
           if (/(回應|修改重點|切入角度|回覆)/.test(h)) return "custom_response_zh";
           if (/(主題方向|新歌主題|創作主題|核心主題|^主題$)/.test(h)) return "theme_suggestion";
           if (/(情緒轉折|情緒弧線|情感轉折|^轉折$)/.test(h)) return "emotion_arc_suggestion";
           if (/(感官畫面|畫面與物件|具體畫面|物件畫面|具體物件|感官細節)/.test(h)) return "imagery_items";
           if (/(副歌|hook|金句候選)/i.test(h)) return "hook_candidates";
           if (/(核心詞彙|詞彙精華|高辨識度詞彙|關鍵詞彙|關鍵詞)/.test(h)) return "vocab_highlights";
-          if (/(完整歌詞|原創歌詞|^歌詞$|歌詞正文|歌詞草稿)/.test(h)) return "generated_lyrics";
+          if (/(編曲段落|完整歌詞|原創歌詞|^歌詞$|歌詞正文|歌詞草稿|^lyrics$)/i.test(h)) return "generated_lyrics";
           if (/(結構建議|作詞結構|段落建議|創作建議)/.test(h)) return "alchemy_note_zh";
           return null;
         };
 
         const buckets = {
-          _suno_meta: [],
+          styles: [], exclude_styles: [],
           song_title: [],
           custom_response_zh: [],
           theme_suggestion: [],
@@ -69,7 +70,7 @@ import { NB_STAGE2_DIRECTIONS, buildStage2SelectOptionsHtml, NB_ALCHEMY_SCHEMA, 
           if (/^第[一二]部分[：:]/.test(line)) continue;
 
           // 格式 A：【標題】內容
-          const mBracket = line.match(/^(?:[-*•\d\.\)\s]*)【([^】]{1,24})】\s*[：:]?\s*(.*)$/);
+          const mBracket = line.match(/^(?:[-*•\d\.\)\s]*)【([^】]{1,80})】\s*[：:]?\s*(.*)$/);
           if (mBracket) {
             const k = detectSectionKey(mBracket[1]);
             if (k) {
@@ -119,6 +120,8 @@ import { NB_STAGE2_DIRECTIONS, buildStage2SelectOptionsHtml, NB_ALCHEMY_SCHEMA, 
           if (curSec) buckets[curSec].push(line);
         }
 
+        out.styles=buckets.styles.join(" ").trim();
+        out.exclude_styles=buckets.exclude_styles.join(" ").trim();
         out.song_title = buckets.song_title.join(" ").replace(/^[「『"']|[」』"']$/g, "").trim();
         out.custom_response_zh = buckets.custom_response_zh.join(" ").trim();
         out.theme_suggestion = buckets.theme_suggestion.join(" ").replace(/^[「『"']|[」』"']$/g, "").trim();
@@ -194,7 +197,7 @@ import { NB_STAGE2_DIRECTIONS, buildStage2SelectOptionsHtml, NB_ALCHEMY_SCHEMA, 
         }
 
         const hasMeaningful = Boolean(
-          out.theme_suggestion ||
+          out.styles || out.exclude_styles || out.song_title || out.theme_suggestion ||
           out.imagery_items.length ||
           out.hook_candidates.length ||
           out.vocab_highlights.length ||
@@ -213,7 +216,7 @@ import { NB_STAGE2_DIRECTIONS, buildStage2SelectOptionsHtml, NB_ALCHEMY_SCHEMA, 
           const jObj = parseJsonResilient(txt, true);
           if (jObj && typeof jObj === "object" && !Array.isArray(jObj)) {
             const hasKey = [
-              "theme_suggestion", "emotion_arc_suggestion", "imagery_items",
+              "styles","style","Styles","exclude","exclude_styles","Exclude Styles","title","song_title","Title","lyrics","Lyrics","generated_lyrics","theme_suggestion", "emotion_arc_suggestion", "imagery_items",
               "hook_candidates", "vocab_highlights", "alchemy_note_zh", "custom_response_zh"
             ].some((k) => k in jObj);
             if (hasKey) {
@@ -259,14 +262,16 @@ import { NB_STAGE2_DIRECTIONS, buildStage2SelectOptionsHtml, NB_ALCHEMY_SCHEMA, 
           ? obj.vocab_highlights.map((v) => String(v || "").trim()).filter(Boolean)
           : [];
         return {
-          song_title: String(obj.song_title || "").trim(),
+          song_title: String(obj.song_title || obj.title || obj.Title || "").trim(),
+          styles:String(obj.styles||obj.style||obj.Styles||"").trim(),
+          exclude_styles:String(obj.exclude_styles||obj.exclude||obj["Exclude Styles"]||"").trim(),
           custom_response_zh: String(obj.custom_response_zh || "").trim(),
           theme_suggestion: String(obj.theme_suggestion || "").trim(),
           emotion_arc_suggestion: String(obj.emotion_arc_suggestion || "").trim(),
           imagery_items: imgs,
           hook_candidates: hooks,
           vocab_highlights: vocabs,
-          generated_lyrics: String(obj.generated_lyrics || "").trim(),
+          generated_lyrics: String(obj.generated_lyrics || obj.lyrics || obj.Lyrics || obj.words || "").trim(),
           alchemy_note_zh: String(obj.alchemy_note_zh || "").trim()
         };
       }
@@ -321,7 +326,7 @@ import { NB_STAGE2_DIRECTIONS, buildStage2SelectOptionsHtml, NB_ALCHEMY_SCHEMA, 
         );
 
         const endpoint = `${GEMINI_API_BASE}/v1beta/models/${encodeURIComponent(modelId)}:generateContent`;
-        const basePrompt = buildNotebookAlchemyPrompt(sources, "json");
+        const basePrompt = buildNotebookAlchemyPrompt(sources, "json"), report54=state.lastResult;
         const supportsThinkingLevel = /^gemini-(?:4|3\.)/i.test(modelId) && !/flash-lite/i.test(modelId);
 
         const sendOnce = async ({ promptText, useThinkingLow, useSchema, timeoutMs = 65000 }) => {
@@ -424,10 +429,14 @@ import { NB_STAGE2_DIRECTIONS, buildStage2SelectOptionsHtml, NB_ALCHEMY_SCHEMA, 
           let transientRetried = false;
           let compactRetried = false;
           let parsed = null;
+          let tokens54=0,metered54=0,sent54=0;
 
           for (let attempt = 1; attempt <= 4; attempt++) {
             try {
+              if(state.apiKey.trim()!==apiKey||state.lastResult!==report54||buildNotebookAlchemyPrompt(getEnabledNotebookSources(),"json")!==basePrompt)throw Error("目標或素材已變更，已中止後續請求");
+              sent54++;
               const data = await sendOnce({ promptText, useThinkingLow, useSchema });
+              if(Number.isFinite(data?.usageMetadata?.totalTokenCount)){tokens54+=data.usageMetadata.totalTokenCount;metered54++}
               parsed = extractParsedOrThrow(data);
               break;
             } catch (err) {
@@ -468,6 +477,7 @@ import { NB_STAGE2_DIRECTIONS, buildStage2SelectOptionsHtml, NB_ALCHEMY_SCHEMA, 
             e.modelId = modelId;
             throw e;
           }
+          parsed._usage54="本輪 "+sent54+" 次請求 · "+(metered54?metered54+" 次回報共 "+tokens54+" Tokens":"未回報用量");
           parsed._mode = `gemini_api (${modelId})`;
           parsed._query = userQuery;
           parsed._refined = refining;
@@ -486,6 +496,8 @@ import { NB_STAGE2_DIRECTIONS, buildStage2SelectOptionsHtml, NB_ALCHEMY_SCHEMA, 
         const vocabs = Array.isArray(res.vocab_highlights) ? res.vocab_highlights : [];
         return [
           res.song_title ? `【原創歌名】${res.song_title}` : "",
+          res.styles ? '【Suno Styles】'+res.styles : "",
+          res.exclude_styles ? '【Suno Exclude Styles】'+res.exclude_styles : "",
           res._query ? `【提問／創作指示】${res._query}` : "",
           res.custom_response_zh ? `【回應與修改重點】${res.custom_response_zh}` : "",
           `【主題方向】${res.theme_suggestion || ""}`,
@@ -536,7 +548,7 @@ import { NB_STAGE2_DIRECTIONS, buildStage2SelectOptionsHtml, NB_ALCHEMY_SCHEMA, 
 
         els.nbAlchemyResultBox.innerHTML = `
           <div class="suno-field-head">
-            <span class="badge ok">${escapeHtml(modeTag)}</span>
+            <span class="badge ok">${escapeHtml(modeTag)}</span>${res._usage54?escapeHtml(res._usage54):""}
             <div class="nb-item-actions">
               <button type="button" class="suno-mini-btn soft-accent" data-action="nb-apply-alchemy-fields">帶入主題與情緒轉折</button>
               <button type="button" class="suno-mini-btn" data-action="nb-pin-alchemy">釘選為新素材卡</button>
@@ -585,7 +597,32 @@ import { NB_STAGE2_DIRECTIONS, buildStage2SelectOptionsHtml, NB_ALCHEMY_SCHEMA, 
           </div>` : ""}
           ${res.alchemy_note_zh ? `<div class="hint">${escapeHtml(res.alchemy_note_zh)}</div>` : ""}
         `;
+        const four54={title:res.song_title,style:res.styles,exclude:res.exclude_styles,words:res.generated_lyrics};
+        const available=Object.entries(four54).filter(([,v])=>v?.trim());
+        if(available.length){
+          const panel=document.createElement('div');panel.className="local-autotag-block";
+          for(const [k,v] of available){
+            const row=document.createElement("label");
+            row.style.display="block";row.style.overflowWrap="anywhere";
+            const select=document.createElement("input");select.type="checkbox";select.value=k;select.checked=true;
+            row.append(select," "+({title:"Title",style:"Styles",exclude:"Exclude Styles",words:"Lyrics"})[k]+" · "+(k==="words"?v.length+" 字元":v));
+            panel.append(row);
+          }
+          const button=document.createElement("button");button.type="button";button.id="applyFourMaterial54";
+          button.className="suno-mini-btn";button.textContent="套用勾選欄位至 Suno 編輯器";
+          button.onclick=()=>{
+            const detail=Object.fromEntries([...panel.querySelectorAll("input:checked")].map(x=>[x.value,four54[x.value]]));
+            if(Object.keys(detail).length)document.dispatchEvent(new CustomEvent("four54",{detail}));
+          };
+          panel.append(button);els.nbAlchemyResultBox.prepend(panel);
+        }
+        if(res._original54){
+          const fold=document.createElement('details'),summary=document.createElement('summary'),pre=document.createElement('pre');
+          summary.textContent="查看原始回覆（含未辨識內容）";
+          pre.textContent=res._original54;pre.className="code-out";fold.append(summary,pre);els.nbAlchemyResultBox.append(fold);
+        }
         els.nbAlchemyResultBox.classList.remove("hidden");
+        updateNotebookAlchemyModeUI();
       }
 
       function generateExportedPrompt() {

@@ -364,6 +364,12 @@ const SUNO_POV_DEFS = {
         const mode = state.sunoPackLyricMode || "ai_write";
         const isUserMode = mode !== "ai_write";
         const isLocked = mode === "user_locked";
+        const picker=els.sunoPackLangSelect
+        if(picker){
+          picker.querySelector('[value=instrumental]').disabled=isUserMode
+          picker.querySelector('[value=auto]').textContent=isUserMode?'依現成歌詞判斷語言':'自動依原曲報告判斷'
+          if(isUserMode&&state.sunoPackLang==='instrumental')picker.value=state.sunoPackLang='auto'
+        }
 
         if (els.lyricModeBtns) {
           els.lyricModeBtns.forEach((btn) => {
@@ -418,10 +424,10 @@ const SUNO_POV_DEFS = {
 
         if (els.userLyricsWarnText) {
           if (parsed.charCount > 4500) {
-            els.userLyricsWarnText.textContent = "⚠️ 接近 Suno 5,000 字元上限，請務必拆成 Extend Part 1 / Part 2";
+            els.userLyricsWarnText.textContent = "篇幅較長，建議拆成 Extend Part 1 / Part 2。實際字數限制請依所用平台確認。";
             els.userLyricsWarnText.classList.remove("hidden");
           } else if (parsed.charCount > 2800) {
-            els.userLyricsWarnText.textContent = "提示：超過 2,800 字元甜區，建議輸出模式選「Extend Part 1 / Part 2」";
+            els.userLyricsWarnText.textContent = "提示：超過 2,800 字元編輯建議，建議輸出模式選「Extend Part 1 / Part 2」";
             els.userLyricsWarnText.classList.remove("hidden");
           } else {
             els.userLyricsWarnText.textContent = "";
@@ -452,7 +458,7 @@ const SUNO_POV_DEFS = {
 
         if (picked !== "auto" && langDefs[picked]) return langDefs[picked];
         const low = jsonLang.toLowerCase();
-        if (low.includes("instrumental") || low.includes("純樂器")) return langDefs.instrumental;
+        if (data?.track_overview?.instrumental===true || low.includes("instrumental") || low.includes("純樂器")) return langDefs.instrumental;
         if (low.includes("nan-tw") || low.includes("台語") || low.includes("hokkien")) return langDefs["nan-TW"];
         if (low.includes("ko") || low.includes("韓")) return langDefs.ko;
         if (low.includes("ja") || low.includes("日")) return langDefs.ja;
@@ -523,7 +529,7 @@ const SUNO_POV_DEFS = {
         if (!els.sunoPackModelTip) return;
         const m = resolveRecommendedSunoModel();
         const tag = m.isAuto ? "自動推薦" : "手動指定";
-        els.sunoPackModelTip.innerHTML = `<strong>${tag}模型：${escapeHtml(m.id)}</strong> — ${escapeHtml(m.shortNote)}`;
+        els.sunoPackModelTip.innerHTML = `型號及滑桿僅供參考，請以平台顯示為準。<strong>${tag}模型：${escapeHtml(m.id)}</strong> — ${escapeHtml(m.shortNote)}`;
       }
 
       function getKeyColorHint(data) {

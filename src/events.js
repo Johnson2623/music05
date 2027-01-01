@@ -1,3 +1,6 @@
+import {session54,check54,prepareRestore54,restore54 as restoreWorkspace54} from './work53.js'
+import {versions54,checkVersions54,replaceVersions54} from './creator.js'
+import {installOriginal54,lyrics54,restoreLyrics54} from './original54.js'
 import {install52,validateReport52} from './web52.js'
 import {projects} from './database.js';
 import { pickDemoResult } from './examples.js';
@@ -13,7 +16,7 @@ import { buildOfflineSkeletonResult, SUNO_CLICHE_DEFAULTS } from './offline.js';
 import { buildLocalAutoTaggedSunoResult, syncLyricModeUI, updateUserLyricsStatsUI, resolveSunoPackLanguage, suggestProgressionSentence } from './lyrics.js';
 import { updateSunoPackButtonLabel, updateSunoPackPreview, getFidelityUserLyricsContext, buildMaxFidelityRecreationPrompt, runDirectFidelityGeneration } from './suno.js';
 import { BENCH_QUICK_ISSUES, buildRound2DiffPatchPrompt, renderBenchmarkLabHtml, refreshBenchPatchPreview, ensureSunoPackText } from './benchmark.js';
-import { NB_STAGE1_DIRECTIONS, NB_STAGE2_DIRECTIONS, updateNbStage1Hint, appendDirectionToQuery, isAttachmentSource, getEnabledNotebookSources, readSmallTextFileWithBig5Fallback, setNbFileStatus, setNbAlchemyStatus, extractDocxTextNative, extractPdfViaGeminiApi, handleNotebookFilesImport, renderNbAttachChecklist, renderNotebookSources, isNotebookAlchemyRefining, updateNotebookAlchemyModeUI, buildNotebookAlchemyPrompt, runLocalHeuristicAlchemy } from './notebook.js';
+import { validateCards54, NB_STAGE1_DIRECTIONS, NB_STAGE2_DIRECTIONS, updateNbStage1Hint, appendDirectionToQuery, isAttachmentSource, getEnabledNotebookSources, readSmallTextFileWithBig5Fallback, setNbFileStatus, setNbAlchemyStatus, extractDocxTextNative, extractPdfViaGeminiApi, handleNotebookFilesImport, renderNbAttachChecklist, renderNotebookSources, isNotebookAlchemyRefining, updateNotebookAlchemyModeUI, buildNotebookAlchemyPrompt, runLocalHeuristicAlchemy } from './notebook.js';
 import { parseAlchemyPasteResilient, formatAlchemyErrorHtml, runGeminiNotebookAlchemy, formatAlchemyAsMarkdown, renderNotebookAlchemyResult, generateExportedPrompt } from './alchemy.js';
 import { handleAnalyzeClick } from './analyze.js';
 import { expandPageDashboard, renderResults } from './dashboard.js';
@@ -242,7 +245,36 @@ import { closeOfflineModal } from './main.js';
           return hadResidual;
         };
 
-        const snapshot=()=>({studioVersion:1,report:state.lastResult,lyrics:els.userLyricsInput.value,title:els.userLyricsTitleInput.value,notes:els.userNotesInput.value});
+        // Only copy explicit creative settings. The API credentials and media never enter a project.
+        const optionKeys54 = [...Object.keys(state).filter(k=>/^sunoPack/.test(k)),
+          'userLyricsVocal','sunoSkeletonPreset','fidelityPromptTarget','fidelityIncludeUserLyrics'];
+        const snapshot=()=>{
+          const {words:lyrics,title,origin,autoTitle}=lyrics54();
+          const options=Object.fromEntries(optionKeys54.map(k=>[k,state[k]??'']));
+          return {studioVersion:2,report:state.lastResult,lyrics,title,notes:els.userNotesInput.value,
+            original:{origin,autoTitle},workspace:session54(),versions:versions54(),cards:state.nbSources,options};
+        };
+        const checkProject54=data=>{
+          if(![1,2].includes(data.studioVersion)||!['lyrics','title','notes'].every(k=>typeof data[k]==='string'))throw Error();
+          if(data.report!==null){
+            if(!data.report?.track_overview)throw Error();
+            validateReport52(data.report);
+          }
+          if(data.studioVersion===1)return null;
+          const {original,options}=data;
+          if(!['origin','autoTitle'].every(k=>typeof original?.[k]==='string'))throw Error();
+          const safe={};
+          for(const key of optionKeys54){
+            const value=options?.[key];
+            if(typeof value!==typeof (state[key]??''))throw Error();
+            const sel=$(key+'Select')||(key==='sunoSkeletonPreset'&&$('sunoSkeletonSelect'));
+            if(sel&&![...sel.options].some(o=>o.value===value))throw Error();
+            safe[key]=value;
+          }
+          if(![...document.querySelectorAll('[data-lyric-mode]')].some(b=>b.dataset.lyricMode===safe.sunoPackLyricMode))throw Error();
+          return {versions:checkVersions54(data.versions),workspace:check54(data.workspace),
+            cards:validateCards54(data.cards),options:safe};
+        };
         $("saveProject").onclick=()=>{
           const payload=snapshot();
           const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(payload)],{type:"application/json"}));
@@ -256,15 +288,29 @@ import { closeOfflineModal } from './main.js';
           }catch{showToast("無法讀取專案")}
         };
         const restore=data=>{try{
-            if(data.studioVersion!==1 || !["lyrics","title","notes"].every(k=>typeof data[k]==="string") || (data.report && !data.report.track_overview))throw Error();
-            if(!confirm("還原將取代目前歌詞、備註與報告，並解除音檔。是否繼續？"))return;
+            const full=checkProject54(data);
+            const fields=full?'報告、原稿、歌詞、備註、四欄、三版草稿、文字設定與素材':'報告、歌詞、原稿與備註，並重設四欄（保留草稿與素材）';
+            if(!confirm('還原將取代'+fields+'，並解除音檔。是否繼續？'))return;
+            if(full)replaceVersions54(full.versions);
+            prepareRestore54();
+            priorPack54=null;$('undoPack54').hidden=true;
             clearLocalAudioAndDspResidual();
-            els.userLyricsInput.value=state.userLyricsText=data.lyrics;
-            els.userLyricsTitleInput.value=state.userLyricsTitle=data.title;
+            state.snapshot54=null;
+            if(full){
+              Object.assign(state,full.options);
+              state.nbSources=full.cards;
+              document.dispatchEvent(new Event('resetMaterial54'));
+              $('sunoSkeletonSelect').value=state.sunoSkeletonPreset;
+              $('sunoSkeletonSelect').onchange();
+            }
+            restoreLyrics54({words:data.lyrics,title:data.title,origin:full?data.original.origin:data.lyrics,autoTitle:full?data.original.autoTitle:''});
             els.userNotesInput.value=data.notes;
-            updateUserLyricsStatsUI();saveState();
+            syncTierUI();updateUserLyricsStatsUI();saveState();
             if(data.report)renderResults(data.report);
-            expandPageDashboard(true);showToast("已還原專案");
+            expandPageDashboard(true);
+            if(full)restoreWorkspace54(full.workspace);
+            updateSunoPackPreview();
+            if(!full||saveNotebookSources())showToast("已還原專案");
           }catch{showToast("無法還原，請選擇本站備份的專案 JSON")}
         };
         projects(snapshot,restore);
@@ -309,65 +355,99 @@ import { closeOfflineModal } from './main.js';
         // NotebookLM 作詞靈感素材本與一鍵煉金事件綁定
         const resetNbEditor = () => {
           state.nbEditingId = null;
+          if($('once54'))$('once54').checked=false;
           if (els.nbTitleInput) els.nbTitleInput.value = "";
           if (els.nbContentInput) els.nbContentInput.value = "";
           if (els.nbAddBtn) els.nbAddBtn.textContent = "新增至素材本";
           if (els.nbCancelEditBtn) els.nbCancelEditBtn.classList.add("hidden");
+          hint54();
         };
 
-        if (els.nbAddBtn) {
-          els.nbAddBtn.addEventListener("click", () => {
-            const content = (els.nbContentInput?.value || "").replace(/\r\n/g, "\n").trim();
-            const role = els.nbRoleSelect ? els.nbRoleSelect.value : "story";
-            const rawTitle = (els.nbTitleInput?.value || "").trim();
-            const capped = content.length > 40000 ? content.slice(0, 40000) : content;
-
-            if (state.nbEditingId) {
-              const target = state.nbSources.find((s) => s.id === state.nbEditingId);
-              if (target) {
-                if (!isAttachmentSource(target) && !content) {
-                  showToast("文字卡內容不可為空白");
-                  if (els.nbContentInput) els.nbContentInput.focus();
-                  return;
-                }
-                target.title = rawTitle || target.title;
-                target.role = role;
-                target.content = capped;
-              }
-              resetNbEditor();
-              saveNotebookSources();
-              renderNotebookSources();
-              updateSunoPackPreview();
-              showToast(target && isAttachmentSource(target) ? "已更新外部附件卡備註" : "已更新素材卡片");
-              return;
-            }
-
-            if (!content) {
-              showToast("請先輸入或貼上素材內容，或點右側匯入檔案");
-              if (els.nbContentInput) els.nbContentInput.focus();
-              return;
-            }
-
-            state.nbSources.push({
-              id: `nb_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-              kind: "text",
-              title: rawTitle || `靈感素材 #${state.nbSources.length + 1}`,
-              role,
-              content: capped,
-              fileName: "",
-              fileExt: "",
-              fileSize: 0,
-              enabled: true,
-              origin: "手動",
-              createdAt: Date.now()
-            });
-            resetNbEditor();
-            saveNotebookSources();
-            renderNotebookSources();
-            updateSunoPackPreview();
-            showToast("已加入作詞靈感素材本並同步更新指令包");
-          });
+        const materialTools = document.createElement('div');
+        materialTools.className='bar5';
+        materialTools.innerHTML='<label><input type="checkbox" id="once54"> 單次使用輸入內容（不入庫）</label><button type="button" id="split54">分卡儲存</button><button type="button" id="exportText54">下載輸入全文</button><button type="button" id="undoMaterial54" disabled>復原清空或刪除</button><p class="hint" id="materialHint54"></p>';
+        els.nbContentInput.after(materialTools);
+        let deleted54=null;
+        const hint54=()=>{
+          $('materialHint54').textContent=els.nbContentInput.value.length+' 字元 · '+(state.nbEditingId?'編輯中，送出使用已儲存的版本。':$('once54').checked?'預覽、複製與發送時包含輸入內容，取消勾選即移除。':'未加入的文字不會出現在指令中。超過四萬字可分卡或下載全文。');
+          $('split54').disabled=!!state.nbEditingId;
+          $('once54').disabled=!!state.nbEditingId;
+        };
+        const updateInput54=()=>{
+          if($('once54').checked&&state.nbLastAlchemy)resetResult54();
+          hint54();updateNotebookAlchemyModeUI();updateSunoPackPreview();
+        };
+        $('once54').onchange=()=>{if(!$('once54').checked)resetResult54();updateInput54()};
+        for(const input of [els.nbContentInput,els.nbRoleSelect,els.nbTitleInput])input.addEventListener('input',updateInput54);
+        $('exportText54').onclick=()=>{
+          if(!els.nbContentInput.value)return showToast("請先輸入素材");
+          const a=document.createElement("a");
+          a.href=URL.createObjectURL(new Blob([els.nbContentInput.value],{type:"text/plain;charset=utf-8"}));
+          a.download="material.txt";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+        };
+        const remember54=(list)=>{
+          deleted54=list;
+          $('undoMaterial54').disabled=false;
+        };
+        $('undoMaterial54').onclick=()=>{
+          if(!deleted54)return;
+          const ids=new Set(state.nbSources.map(x=>x.id));
+          for(const [index,card] of deleted54)if(!ids.has(card.id))state.nbSources.splice(index,0,card);
+          deleted54=null;$('undoMaterial54').disabled=true;
+          saveNotebookSources();renderNotebookSources();updateSunoPackPreview();showToast("已復原素材");
+        };
+        const resetResult54=()=>{
+          renderNotebookAlchemyResult(null);
+          els.nbAlchemyPasteInput.value='';
+          els.nbAlchemyPromptPreviewArea.value='';
+          setNbAlchemyStatus("",false);setNbFileStatus("",false);
+        };
+        document.addEventListener('resetMaterial54',()=>{
+          deleted54=null;$('undoMaterial54').disabled=true;
+          resetNbEditor();resetResult54();renderNotebookSources();updateInput54();
+        });
+        document.addEventListener('studio-report',()=>{resetResult54();updateNotebookAlchemyModeUI()});
+        for(const el of [els.sunoPackLangSelect,els.sunoPackClicheInput,els.sunoPackThemeInput,els.resetClicheBtn]){
+          for(const event of ['input','change','click'])el?.addEventListener(event,()=>queueMicrotask(updateNotebookAlchemyModeUI));
         }
+        hint54();
+        const add54=(split)=>{
+          const raw=els.nbContentInput.value.replace(/\r\n/g,"\n");
+          const title=els.nbTitleInput.value.trim(),role=els.nbRoleSelect.value;
+          const target=state.nbSources.find(s=>s.id===state.nbEditingId);
+          if(!raw.trim()&&!isAttachmentSource(target))return showToast("請先輸入素材文字");
+          if(raw.length>40000&&!split&&!confirm("共 "+raw.length+" 字元。確定保留全文為一張卡片？取消後可分卡儲存或下載全文。"))return;
+          const before=structuredClone(state.nbSources);
+          const chunks=[];
+          if(target){
+            Object.assign(target,{title:title||target.title,role,content:raw});
+          }else{
+            for(let i=0;i<raw.length;){
+              let end=split?Math.min(i+40000,raw.length):raw.length;
+              if(end<raw.length&&/[\uD800-\uDBFF]/.test(raw[end-1]))end--;
+              const chunk=raw.slice(i,end);
+              if(!chunk.trim()&&chunks.length)chunks[chunks.length-1]+=chunk;
+              else chunks.push(chunk);
+              i=end;
+            }
+            if(!chunks[0].trim()&&chunks.length>1)chunks.splice(0,2,chunks[0]+chunks[1]);
+            const baseTitle=title||"靈感素材 #"+(state.nbSources.length+1);
+            chunks.forEach((content,i)=>state.nbSources.push({
+              id:"nb_"+Date.now()+"_"+i+"_"+Math.random().toString(36).slice(2,7),kind:"text",
+              title:baseTitle+(chunks.length>1?" · "+(i+1)+"/"+chunks.length:""),role,content,
+              fileName:"",fileExt:"",fileSize:0,enabled:true,origin:"手動",createdAt:Date.now()
+            }));
+          }
+          if(!saveNotebookSources(()=>{
+            if(!els.nbContentInput.value){els.nbTitleInput.value=title;els.nbContentInput.value=raw;els.nbRoleSelect.value=role;hint54()}
+            setNbFileStatus("儲存失敗，請先下載全文或匯出素材本備份",true);
+          })){state.nbSources=before;return}
+          if(target)resetResult54();
+          resetNbEditor();renderNotebookSources();updateSunoPackPreview();
+          showToast(target?"已更新素材":"已保留全文，共 "+chunks.length+" 張卡片");
+        };
+        els.nbAddBtn.onclick=()=>add54(false);
+        $('split54').onclick=()=>add54(true);
 
         if (els.nbCancelEditBtn) {
           els.nbCancelEditBtn.addEventListener("click", resetNbEditor);
@@ -408,34 +488,29 @@ import { closeOfflineModal } from './main.js';
             if (!jf) return;
             try {
               const raw = await jf.text();
-              const parsed = parseJsonResilient(raw);
-              validateReport52(parsed);
-              const arr = Array.isArray(parsed) ? parsed : (Array.isArray(parsed?.sources) ? parsed.sources : null);
-              if (!arr || !arr.length) throw new Error("JSON 內找不到有效的 sources 陣列");
-              let imported = 0;
-              arr.forEach((s, idx) => {
-                const isAtt = s && s.kind === "attachment" && (s.fileName || s.title);
-                if (s && (isAtt || (typeof s.content === "string" && s.content.trim()))) {
-                  state.nbSources.push({
-                    id: `nb_${Date.now()}_${idx}_${Math.random().toString(36).slice(2, 5)}`,
-                    kind: isAtt ? "attachment" : "text",
-                    title: String(s.title || `匯入素材 #${idx + 1}`).slice(0, 80),
-                    role: ["story", "hook", "vocab", "contrast", "draft"].includes(s.role) ? s.role : "story",
-                    content: String(s.content || "").slice(0, 40000),
-                    fileName: s.fileName ? String(s.fileName).slice(0, 140) : "",
-                    fileExt: s.fileExt ? String(s.fileExt).slice(0, 16) : "",
-                    fileSize: Number(s.fileSize) || 0,
-                    enabled: s.enabled !== false,
-                    origin: String(s.origin || (isAtt ? "附件" : "JSON")).slice(0, 24),
-                    createdAt: Number(s.createdAt) || Date.now()
-                  });
-                  imported++;
+              const parsed=JSON.parse(raw.replace(/^\uFEFF/,""));
+              if(!Array.isArray(parsed)&&parsed?.version!==1)throw Error("素材備份版本不支援，請使用 version 1");
+              const cards=validateCards54(Array.isArray(parsed)?parsed:parsed.sources);
+              if(!cards.length)throw Error("沒有可合併的卡片");
+              const ids=new Map(state.nbSources.map(c=>[c.id,c]));
+              const items=[];
+              let identical=0,conflicts=0;
+              for(const card of cards){
+                const existing=ids.get(card.id);
+                if(existing){
+                  if(['kind','role','title','content','fileName','enabled','fileSize','fileExt'].every(k=>card[k]===existing[k])){identical++;continue}
+                  card.id='nb_'+Date.now()+'_'+Math.random().toString(36).slice(2);
+                  conflicts++;
                 }
-              });
-              saveNotebookSources();
-              renderNotebookSources();
-              updateSunoPackPreview();
-              showToast(`已匯入 ${imported} 份素材至素材本`);
+                items.push(card);
+              }
+              if(!items.length)return showToast("相同卡片已存在，未變更素材本");
+              if(!confirm("試讀 "+cards.length+" 張，含 "+cards.filter(isAttachmentSource).length+" 個附件索引（不含原檔）。略過 "+identical+" 張重複卡，"+conflicts+" 張衝突卡另存。合併 "+items.length+" 張？"))return;
+              const previous=state.nbSources;
+              state.nbSources=previous.concat(items);
+              if(!saveNotebookSources()){state.nbSources=previous;return}
+              renderNotebookSources();updateSunoPackPreview();
+              showToast("已匯入 "+items.length+" 份素材至素材本");
             } catch (err) {
               showToast(`匯入素材本失敗：${err.message || err}`);
             } finally {
@@ -448,6 +523,7 @@ import { closeOfflineModal } from './main.js';
           els.nbToggleAllBtn.addEventListener("click", () => {
             if (!state.nbSources.length) return;
             const anyUnchecked = state.nbSources.some((s) => !s.enabled);
+            if(!anyUnchecked)resetResult54();
             state.nbSources.forEach((s) => { s.enabled = anyUnchecked; });
             saveNotebookSources();
             renderNotebookSources();
@@ -459,6 +535,9 @@ import { closeOfflineModal } from './main.js';
         if (els.nbClearAllBtn) {
           els.nbClearAllBtn.addEventListener("click", () => {
             if (!state.nbSources.length) return;
+            if(!confirm("清空 "+state.nbSources.length+" 張素材卡？本頁可復原一次。"))return;
+            remember54(state.nbSources.map((card,index)=>[index,card]));
+            resetResult54();
             state.nbSources = [];
             state.nbExpandedIds = {};
             resetNbEditor();
@@ -484,6 +563,7 @@ import { closeOfflineModal } from './main.js';
             const id = chk.getAttribute("data-nb-toggle");
             const item = state.nbSources.find((s) => s.id === id);
             if (!item) return;
+            if(!chk.checked)resetResult54();
             item.enabled = chk.checked;
             saveNotebookSources();
             renderNotebookSources();
@@ -512,11 +592,14 @@ import { closeOfflineModal } from './main.js';
               }
               if (els.nbAddBtn) els.nbAddBtn.textContent = "儲存修改";
               if (els.nbCancelEditBtn) els.nbCancelEditBtn.classList.remove("hidden");
+              $('once54').checked=false;updateInput54();
               return;
             }
             const delBtn = e.target.closest("[data-nb-del]");
             if (delBtn) {
               const id = delBtn.getAttribute("data-nb-del");
+              remember54(state.nbSources.map((card,index)=>[index,card]).filter(([,card])=>card.id===id));
+              resetResult54();
               state.nbSources = state.nbSources.filter((s) => s.id !== id);
               if (state.nbEditingId === id) resetNbEditor();
               delete state.nbExpandedIds[id];
@@ -567,7 +650,7 @@ import { closeOfflineModal } from './main.js';
                 els.nbAlchemyPromptPreviewArea.value = buildNotebookAlchemyPrompt(srcs);
               }
             }
-            const lbl = state.nbAlchemyOutputFmt === "text"
+            const lbl = resolveSunoPackLanguage(state.lastResult).isInstrumental?"純器樂編曲 · "+state.nbAlchemyOutputFmt : state.nbAlchemyOutputFmt === "text"
               ? "純文字好讀版（免 JSON｜交給 ChatGPT／Gemini 直接產生完整歌詞）"
               : state.nbAlchemyOutputFmt === "dual"
               ? "雙段版（上方繁中純文字＋下方精簡 JSON）"
@@ -576,31 +659,13 @@ import { closeOfflineModal } from './main.js';
           });
         }
 
-        // 防呆 A：若使用者把文字貼在「素材內容」輸入框卻忘記按「新增至素材本」，點擊煉金／複製時自動收編入庫不空轉！
-        const autoCaptureUnsavedNbInput = () => {
-          if (state.nbEditingId) return false;
-          const draftTxt = (els.nbContentInput?.value || "").replace(/\r\n/g, "\n").trim();
-          if (!draftTxt) return false;
-          const role = els.nbRoleSelect ? els.nbRoleSelect.value : "story";
-          const rawTitle = (els.nbTitleInput?.value || "").trim();
-          state.nbSources.push({
-            id: `nb_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-            kind: "text",
-            title: rawTitle || `靈感素材 #${state.nbSources.length + 1}`,
-            role,
-            content: draftTxt.slice(0, 40000),
-            fileName: "",
-            fileExt: "",
-            fileSize: 0,
-            enabled: true,
-            origin: "手動",
-            createdAt: Date.now()
-          });
-          resetNbEditor();
-          saveNotebookSources();
-          renderNotebookSources();
-          updateSunoPackPreview();
-          return true;
+        // 相容舊版指令包呼叫，預覽及複製僅取已明確選用的素材。
+        const autoCaptureUnsavedNbInput = () => false;
+        const freshPreview54 = () => {
+          const sources=getEnabledNotebookSources();
+          const txt=sources.length?buildNotebookAlchemyPrompt(sources):"";
+          els.nbAlchemyPromptPreviewArea.value=txt;
+          return txt;
         };
 
         const populateNbPromptPreview = (promptTxt, autoExpand = false) => {
@@ -619,6 +684,7 @@ import { closeOfflineModal } from './main.js';
             return;
           }
 
+          if(resolveSunoPackLanguage(state.lastResult).isInstrumental){els.nbAlchemyCopyPromptBtn.click();return}
           const textSources = sources.filter((s) => !isAttachmentSource(s));
           const attSources = sources.filter((s) => isAttachmentSource(s));
           const hasAtt = attSources.length > 0;
@@ -633,6 +699,7 @@ import { closeOfflineModal } from './main.js';
               promptTxt,
               `${capPrefix}已複製附件煉金 Prompt（記得把 ${attSources.length} 個檔案拖進網頁版 AI）`
             );
+            if(promptTxt!==buildNotebookAlchemyPrompt(getEnabledNotebookSources()))return;
             populateNbPromptPreview(promptTxt, !copiedOk);
             renderNbAttachChecklist(sources);
             if (els.nbAlchemyPasteWrap) els.nbAlchemyPasteWrap.classList.remove("hidden");
@@ -654,6 +721,7 @@ import { closeOfflineModal } from './main.js';
                 ? `${capPrefix}已完成文字快抽，並複製「混合附件煉金 Prompt」（請連同 ${attSources.length} 個檔案貼給網頁 AI）`
                 : `${capPrefix}${refining ? "已更新離線結果，並複製「AI 修改煉金 Prompt」" : "已完成本機快抽，並已複製 AI 深度煉金 Prompt"}`
             );
+            if(promptTxt!==buildNotebookAlchemyPrompt(getEnabledNotebookSources()))return;
             populateNbPromptPreview(promptTxt, !copiedOk || hasAtt);
             renderNbAttachChecklist(sources);
             const localRes = runLocalHeuristicAlchemy(sources);
@@ -685,8 +753,14 @@ import { closeOfflineModal } from './main.js';
             showToast(`免費層冷卻中，請再等 ${leftSec} 秒`);
             return;
           }
+          const ref=state.lastResult, expected=buildNotebookAlchemyPrompt(sources,"json");
+          const outdated54=()=>ref!==state.lastResult || expected!==buildNotebookAlchemyPrompt(getEnabledNotebookSources(),"json");
+          if(!confirm("將傳送 "+sources.length+" 張已選文字卡至 "+state.modelId+"。指令共 "+expected.length+" 字元，含自動重試上限 4 次請求。繼續？"))return;
           try {
             const apiRes = await runGeminiNotebookAlchemy(sources);
+            if(outdated54()){
+              setNbAlchemyStatus("素材或分析已變更，已略過舊回覆。",true,"warn");return;
+            }
             renderNotebookAlchemyResult(apiRes);
             setNbAlchemyStatus(
               `${capPrefix}${refining
@@ -697,6 +771,7 @@ import { closeOfflineModal } from './main.js';
             );
             showToast(refining ? "Gemini 煉金結果迭代修改完成" : "Gemini 一鍵素材煉金完成");
           } catch (err) {
+            if(outdated54())return setNbAlchemyStatus("來源已改變，略過先前的備援結果。",true,"warn");
             const promptTxt = buildNotebookAlchemyPrompt(sources);
             populateNbPromptPreview(promptTxt, true);
             setNbAlchemyStatus(formatAlchemyErrorHtml(err), true, "err", true);
@@ -826,7 +901,7 @@ import { closeOfflineModal } from './main.js';
             }
             const promptTxt = buildNotebookAlchemyPrompt(sources);
             const attCnt = sources.filter((s) => isAttachmentSource(s)).length;
-            const isTextLyrics = state.nbAlchemyOutputFmt === "text";
+            const isTextLyrics = state.nbAlchemyOutputFmt === "text" && !resolveSunoPackLanguage(state.lastResult).isInstrumental;
             const toastMsg = attCnt > 0
               ? (isTextLyrics
                   ? `已複製純文字煉金＋直接產詞 Prompt（${promptTxt.length.toLocaleString()} 字元｜記得夾帶 ${attCnt} 個檔）`
@@ -835,6 +910,7 @@ import { closeOfflineModal } from './main.js';
                   ? `已複製純文字煉金＋直接產詞 Prompt（${promptTxt.length.toLocaleString()} 字元｜貼給 ChatGPT／Gemini 直接生成完整歌詞）`
                   : `已複製素材煉金 Prompt（${promptTxt.length.toLocaleString()} 字元）`);
             const copiedOk = await copyText(promptTxt, toastMsg);
+            if(promptTxt!==buildNotebookAlchemyPrompt(getEnabledNotebookSources()))return;
             populateNbPromptPreview(promptTxt, !copiedOk);
             renderNbAttachChecklist(sources);
             if (attCnt > 0 && els.nbAlchemyPasteWrap) els.nbAlchemyPasteWrap.classList.remove("hidden");
@@ -870,6 +946,7 @@ import { closeOfflineModal } from './main.js';
 
         if (els.nbAlchemySelectAllBtn && els.nbAlchemyPromptPreviewArea) {
           els.nbAlchemySelectAllBtn.addEventListener("click", () => {
+            if(!freshPreview54())return;
             els.nbAlchemyPromptPreviewArea.focus();
             els.nbAlchemyPromptPreviewArea.select();
             els.nbAlchemyPromptPreviewArea.setSelectionRange(0, els.nbAlchemyPromptPreviewArea.value.length);
@@ -879,7 +956,7 @@ import { closeOfflineModal } from './main.js';
 
         if (els.nbAlchemyCopyPreviewBtn && els.nbAlchemyPromptPreviewArea) {
           els.nbAlchemyCopyPreviewBtn.addEventListener("click", async () => {
-            const txt = els.nbAlchemyPromptPreviewArea.value;
+            const txt = freshPreview54();
             if (!txt.trim()) {
               showToast("目前預覽框尚無 Prompt，請先新增素材");
               return;
@@ -890,17 +967,8 @@ import { closeOfflineModal } from './main.js';
 
         if (els.nbAlchemyDownloadPromptBtn && els.nbAlchemyPromptPreviewArea) {
           els.nbAlchemyDownloadPromptBtn.addEventListener("click", () => {
-            let txt = els.nbAlchemyPromptPreviewArea.value.trim();
-            if (!txt) {
-              autoCaptureUnsavedNbInput();
-              const sources = getEnabledNotebookSources();
-              if (!sources.length) {
-                showToast("請先新增或匯入至少 1 份素材");
-                return;
-              }
-              txt = buildNotebookAlchemyPrompt(sources);
-              populateNbPromptPreview(txt, false);
-            }
+            const txt=freshPreview54();
+            if(!txt)return showToast("請先選取素材");
             const blob = new Blob([txt], { type: "text/plain;charset=utf-8" });
             const url = URL.createObjectURL(blob);
             const a = document.createElement("a");
@@ -925,6 +993,7 @@ import { closeOfflineModal } from './main.js';
             try {
               const resObj = parseAlchemyPasteResilient(els.nbAlchemyPasteInput.value);
               const parsed = resObj.data;
+              parsed._original54=els.nbAlchemyPasteInput.value;
               parsed._mode = resObj.format === "text" ? "pasted_text" : "pasted_json";
               parsed._query = (state.nbAlchemyQuery || "").trim();
               parsed._refined = isNotebookAlchemyRefining();
@@ -948,6 +1017,10 @@ import { closeOfflineModal } from './main.js';
           if (!el) return;
           el.addEventListener(evt, () => {
             state[key] = isCheckbox ? el.checked : el.value;
+            if(key==='sunoPackLang'&&state.sunoPackLyricMode!=='ai_write'&&el.value==='instrumental'){
+              el.value=state[key]='auto'
+              showToast('現成歌詞需要人聲，已改為自動判斷語言')
+            }
             saveState();
             updateSunoPackPreview();
           });
@@ -979,50 +1052,31 @@ import { closeOfflineModal } from './main.js';
         if (topCopyBtn && els.copySunoPackBtn) {
           topCopyBtn.addEventListener("click", () => els.copySunoPackBtn.click());
         }
-        const resetRoundBtn = $("resetSunoRoundFieldsBtn");
-        if (resetRoundBtn) {
-          let resetArmedTimer = null;
-          const disarmReset = () => {
-            clearTimeout(resetArmedTimer);
-            resetArmedTimer = null;
-            resetRoundBtn.dataset.armed = "0";
-            resetRoundBtn.textContent = "重置本輪主題／轉折";
-            resetRoundBtn.classList.remove("danger");
-          };
-          resetRoundBtn.addEventListener("click", () => {
-            const hasAny = Boolean(
-              (state.sunoPackTheme || "").trim() ||
-              (state.sunoPackArc || "").trim() ||
-              (state.sunoPackStyleNote || "").trim() ||
-              (state.sunoPackProgression || "").trim()
-            );
-            if (!hasAny) {
-              showToast("本輪主題、情緒轉折與風格微調目前皆為空白");
-              return;
-            }
-            if (resetRoundBtn.dataset.armed !== "1") {
-              resetRoundBtn.dataset.armed = "1";
-              resetRoundBtn.textContent = "再按一次確認清空";
-              resetRoundBtn.classList.add("danger");
-              clearTimeout(resetArmedTimer);
-              resetArmedTimer = setTimeout(disarmReset, 4000);
-              return;
-            }
-            disarmReset();
-            state.sunoPackTheme = "";
-            state.sunoPackArc = "";
-            state.sunoPackStyleNote = "";
-            state.sunoPackProgression = "";
-            if (els.sunoPackThemeInput) els.sunoPackThemeInput.value = "";
-            if (els.sunoPackArcInput) els.sunoPackArcInput.value = "";
-            if (els.sunoPackStyleNoteInput) els.sunoPackStyleNoteInput.value = "";
-            if (els.sunoPackProgressionInput) els.sunoPackProgressionInput.value = "";
-            syncArcPresetSelect();
-            saveState();
-            if (typeof updateSunoPackPreview === "function") updateSunoPackPreview();
-            showToast("已清空本輪主題、情緒轉折與風格微調");
-          });
+        const reset54={sunoPackTheme:els.sunoPackThemeInput,sunoPackArc:els.sunoPackArcInput,sunoPackStyleNote:els.sunoPackStyleNoteInput,sunoPackProgression:els.sunoPackProgressionInput}
+        let priorPack54
+        function applyPack54(values){
+          for(const [k,el] of Object.entries(reset54))el.value=state[k]=values[k]||''
+          syncArcPresetSelect();saveState();updateSunoPackPreview()
         }
+        $('resetSunoRoundFieldsBtn').onclick=()=>{
+          const before=Object.fromEntries(Object.entries(reset54).map(([k,el])=>[k,el.value]))
+          if(!Object.values(before).some(Boolean))return showToast('四項文字已清空')
+          if(!confirm('清空主題、情緒轉折、風格補充與動態走向句？保留語言、勾選設定、原詞和素材。'))return
+          priorPack54=before;applyPack54({});$('undoPack54').hidden=false
+        }
+        $('undoPack54').onclick=()=>{
+          if(!priorPack54)return
+          if(Object.values(reset54).some(el=>el.value)&&!confirm('以重置前四欄內容取代目前文字？'))return
+          applyPack54(priorPack54);priorPack54=null;$('undoPack54').hidden=true
+        }
+        $('capture54').onclick=()=>{
+          if(!state.lastResult)return showToast('請先載入報告或範例')
+          const data={Title:$('w53title').value,Styles:$('w53style').value,Exclude:$('w53exclude').value,Lyrics:$('w53words').value}
+          if(!Object.values(data).some(x=>x.trim()))return showToast('四欄沒有可用內容')
+          if(!confirm('將四欄複本作為本次對話 AI 指令的創作目標？有詞模式下，快照的非空 Lyrics 優先。此操作不會送出或改動原詞。'))return
+          state.snapshot54={report:state.lastResult,data};updateSunoPackPreview()
+        }
+        $('release54').onclick=()=>{state.snapshot54=null;updateSunoPackPreview()}
         bindSunoPackField(els.sunoPackStyleNoteInput, "sunoPackStyleNote", false, "input");
         bindSunoPackField(els.sunoPackProgressionInput, "sunoPackProgression", false, "input");
         bindSunoPackField(els.sunoPackClicheInput, "sunoPackCliche", false, "input");
@@ -1068,8 +1122,8 @@ import { closeOfflineModal } from './main.js';
               const m = btn.getAttribute("data-lyric-mode");
               if (!["ai_write", "user_locked", "user_polish"].includes(m)) return;
               state.sunoPackLyricMode = m;
-              saveState();
               syncLyricModeUI();
+              saveState();
               updateSunoPackPreview();
               const msg = m === "user_locked"
                 ? "已切換：鎖定現成歌詞模式（100% 逐字不改）"
@@ -1094,256 +1148,30 @@ import { closeOfflineModal } from './main.js';
         bindUserLyricField(els.userLyricsVocalSelect, "userLyricsVocal", false, "change");
         bindUserLyricField(els.userLyricsInput, "userLyricsText", false, "input");
 
-        const sunoQuickTagBar = $("sunoQuickTagBar");
-        if (sunoQuickTagBar && els.userLyricsInput) {
-          sunoQuickTagBar.addEventListener("click", (e) => {
-            const tagBtn = e.target.closest("[data-insert-tag]");
-            if (!tagBtn) return;
-            const tag = tagBtn.getAttribute("data-insert-tag") || "";
-            if (!tag) return;
-            const ta = els.userLyricsInput;
-            const start = Number.isInteger(ta.selectionStart) ? ta.selectionStart : ta.value.length;
-            const end = Number.isInteger(ta.selectionEnd) ? ta.selectionEnd : ta.value.length;
-            const before = ta.value.slice(0, start);
-            const after = ta.value.slice(end);
-            const prefix = before.length === 0 ? "" : (before.endsWith("\n\n") ? "" : before.endsWith("\n") ? "\n" : "\n\n");
-            const suffix = after.length === 0 ? "\n" : (after.startsWith("\n") ? "" : "\n");
-            const insertStr = prefix + tag + suffix;
-            ta.value = before + insertStr + after;
-            const nextPos = before.length + insertStr.length;
-            ta.focus();
-            ta.setSelectionRange(nextPos, nextPos);
-            state.userLyricsText = ta.value;
-            saveState();
-            if (typeof updateUserLyricsStats === "function") updateUserLyricsStats();
-            if (typeof updateSunoPackPreview === "function") updateSunoPackPreview();
-            showToast(`已插入 ${tag}`);
-          });
-        }
-
-        const applySunoSkeletonBtn = null; // v52-r26: 已移入 #sunoSkeletonSelect 群組 1 最上方
-        if (applySunoSkeletonBtn && els.userLyricsInput) {
-          applySunoSkeletonBtn.addEventListener("click", () => {
-            const ta = els.userLyricsInput;
-            if (ta.value.trim() && !confirm("目前歌詞框已有內容，要用「標準 Suno 段落音樂架構」覆蓋嗎？（按取消可保留原內容）")) {
-              return;
-            }
-            const skeleton = [
-              "[Intro | soft ambient opening]",
-              "",
-              "[Verse 1 | intimate close-mic vocal, sparse chords]",
-              "（第 1 段主歌：交代時間、場景與物件）",
-              "",
-              "[Pre-Chorus | rising tension, gentle build]",
-              "（導歌：蓄力鋪陳情緒）",
-              "",
-              "[Chorus | full band lift, wide harmonies]",
-              "（副歌：核心 Hook 記憶句）",
-              "",
-              "[Verse 2 | tighter groove, arrangement builds]",
-              "（第 2 段主歌：推動劇情或空間進展）",
-              "",
-              "[Bridge | drums drop out, sparse contrast]",
-              "（橋段：轉折與視角翻轉）",
-              "",
-              "[Final Chorus | emotional peak, wide harmonies]",
-              "（最終副歌：最高張力收束）",
-              "",
-              "[Outro | fade out]",
-              "[End]"
-            ].join("\n");
-            ta.value = skeleton;
-            state.userLyricsText = skeleton;
-            saveState();
-            if (typeof updateUserLyricsStats === "function") updateUserLyricsStats();
-            if (typeof updateSunoPackPreview === "function") updateSunoPackPreview();
-            ta.focus();
-            showToast("已套用標準 Suno 段落音樂架構");
-          });
-        }
-
-        const extendTo35Btn = $("extendTo35Btn");
-        if (extendTo35Btn && els.userLyricsInput) {
-          extendTo35Btn.addEventListener("click", () => {
-            const ta = els.userLyricsInput;
-            const raw = ta.value.trim();
-            if (!raw) {
-              showToast("請先在歌詞框貼上你的短歌詞，再點「將樂曲加長到3.5分」");
-              ta.focus();
-              return;
-            }
-            const cleanBody = raw.replace(/\[End\]\s*$/i, "").trim();
-            const hasIntro = /\[Intro/i.test(cleanBody);
-            const hasSolo = /\[Instrumental Solo|\[Interlude/i.test(cleanBody);
-            const hasOutro = /\[Outro/i.test(cleanBody);
-            const blocks = [];
-            if (!hasIntro) blocks.push("[Intro | warm piano arpeggios, soft room ambience]");
-            blocks.push(cleanBody);
-            if (!hasSolo) blocks.push("[Instrumental Solo | expressive cello or guitar lead]\n\n[Bridge | drums drop out, quiet reflection]");
-            if (!hasOutro) blocks.push("[Final Chorus | wide harmonies, emotional peak]\n（可於此重複貼上原詞核心 Hook 句）\n\n[Outro | solo piano fading out]");
-            blocks.push("[End]");
-            ta.value = blocks.join("\n\n");
-            state.userLyricsText = ta.value;
-            saveState();
-            if (typeof updateUserLyricsStats === "function") updateUserLyricsStats();
-            if (typeof updateSunoPackPreview === "function") updateSunoPackPreview();
-            const tipEl = $("shortLyricsTip");
-            if (tipEl) {
-              tipEl.textContent = "已保留原詞並補入器樂與結尾段落。若希望穩定達到 ~3.5 分鐘，建議搭配上方「Part 1 (無 End)」與「Part 2 Extend」分兩段進 Suno，並在 Styles 加上 spacious arrangement, long sustained vowels。";
-              tipEl.classList.remove("hidden");
-            }
-            showToast("已補入器樂段與結尾標籤（原詞未改動）");
-          });
-        }
-
-        const applyPart1Btn = $("applyPart1Btn");
-        if (applyPart1Btn && els.userLyricsInput) {
-          applyPart1Btn.addEventListener("click", () => {
-            const ta = els.userLyricsInput;
-            const raw = ta.value.trim().replace(/\[End\]\s*$/i, "").trim();
-            if (!raw) {
-              ta.value = [
-                "[Intro | soft felt piano, warm room ambience]",
-                "",
-                "[Verse 1 | intimate vocal, sparse chords]",
-                "（貼上短歌詞前半）",
-                "",
-                "[Chorus | full band lift, open sustained vowels]",
-                "（貼上短歌詞核心 Hook）"
-              ].join("\n");
-            } else {
-              const hasIntro = /\[Intro/i.test(raw);
-              ta.value = (hasIntro ? "" : "[Intro | soft felt piano, warm room ambience]\n\n") + raw;
-            }
-            state.userLyricsText = ta.value;
-            saveState();
-            if (typeof updateUserLyricsStats === "function") updateUserLyricsStats();
-            if (typeof updateSunoPackPreview === "function") updateSunoPackPreview();
-            const tipEl = $("shortLyricsTip");
-            if (tipEl) {
-              tipEl.textContent = "目前為 Part 1（目標約 1:45–2:00，尾端刻意不放 [End]）。生成並挑出最穩版本後，再點「Part 2 Extend」接續到 ~3:30。";
-              tipEl.classList.remove("hidden");
-            }
-            showToast("已切換為 Part 1（尾端不放 [End]）");
-          });
-        }
-
-        const applyPart2Btn = $("applyPart2Btn");
-        if (applyPart2Btn && els.userLyricsInput) {
-          applyPart2Btn.addEventListener("click", () => {
-            const ta = els.userLyricsInput;
-            if (ta.value.trim() && !confirm("要用「Part 2 Extend 接續範本」覆蓋目前歌詞框嗎？（按取消可先複製 Part 1）")) {
-              return;
-            }
-            ta.value = [
-              "[Instrumental Solo | expressive cello or guitar lead]",
-              "",
-              "[Bridge | drums drop out, quiet reflection]",
-              "（留白或短句轉折）",
-              "",
-              "[Final Chorus | wide harmonies, emotional peak]",
-              "（重複核心 Hook 句，推升尾音）",
-              "",
-              "[Outro | solo piano fading out]",
-              "[End]"
-            ].join("\n");
-            state.userLyricsText = ta.value;
-            saveState();
-            if (typeof updateUserLyricsStats === "function") updateUserLyricsStats();
-            if (typeof updateSunoPackPreview === "function") updateSunoPackPreview();
-            const tipEl = $("shortLyricsTip");
-            if (tipEl) {
-              tipEl.textContent = "目前為 Part 2 Extend 接續段（建議從 Part 1 尾段附近開始 Extend，目標總長約 3:30–3:45，結尾已附 [End]）。";
-              tipEl.classList.remove("hidden");
-            }
-            showToast("已套用 Part 2 Extend 範本（含 [End]）");
-          });
-        }
-
-        const openSunoTagHelpBtn = $("openSunoTagHelpBtn");
-        if (openSunoTagHelpBtn) {
-          openSunoTagHelpBtn.addEventListener("click", () => {
-            if (els.openManualBtn) els.openManualBtn.click();
-            const sunoTabBtn = document.querySelector('[data-manual-tab="suno"]');
-            if (sunoTabBtn) sunoTabBtn.click();
-          });
-        }
-
-        if (els.clearUserLyricsBtn) {
-          els.clearUserLyricsBtn.addEventListener("click", () => {
-            state.userLyricsText = "";
-            if (els.userLyricsInput) els.userLyricsInput.value = "";
-            saveState();
-            updateUserLyricsStatsUI();
-            renderLocalAutoTagPreview(null);
-            updateSunoPackPreview();
-            showToast("已清空現成歌詞");
-          });
-        }
-
-        if (els.userLyricsFileInput) {
-          els.userLyricsFileInput.addEventListener("change", async (e) => {
-            const f = e.target.files?.[0];
-            if (!f) return;
-            try {
-              const ext = (f.name.split(".").pop() || "").toLowerCase();
-              let text = "";
-              if (ext === "docx") {
-                text = await extractDocxTextNative(f);
-              } else {
-                text = (await readSmallTextFileWithBig5Fallback(f)).text;
-              }
-              if (!text) throw new Error("檔案內沒有文字內容");
-              state.userLyricsText = text;
-              if (els.userLyricsInput) els.userLyricsInput.value = state.userLyricsText;
-              if (!state.userLyricsTitle) {
-                const autoT = f.name.replace(/\.[^.]+$/, "").slice(0, 50);
-                state.userLyricsTitle = autoT;
-                if (els.userLyricsTitleInput) els.userLyricsTitleInput.value = autoT;
-              }
-              saveState();
-              updateUserLyricsStatsUI();
-              updateSunoPackPreview();
-              showToast(`已匯入歌詞檔「${f.name}」（${state.userLyricsText.length.toLocaleString()} 字元）`);
-            } catch (err) {
-              showToast(`匯入歌詞檔失敗：${err?.message || err}`);
-            } finally {
-              e.target.value = "";
-            }
-          });
-        }
-
-        const ensureLocalAutoTagReady = () => {
-          if (!state.lastResult) {
-            showToast("請先分析音檔、匯入 JSON 或點「載入範例結果預覽」");
-            return null;
+        installOriginal54()
+        function checkedPack54(){
+          updateSunoPackPreview()
+          if(!els.sunoPackPreviewArea.value){
+            showToast($('packStatus54').textContent)
+            return null
           }
-          if (!(state.userLyricsText || "").trim()) {
-            showToast("請先在上方貼上或匯入你的現成歌詞");
-            if (els.userLyricsInput) els.userLyricsInput.focus();
-            return null;
-          }
-          const res = buildLocalAutoTaggedSunoResult(state.lastResult);
-          renderLocalAutoTagPreview(res);
-          return res;
-        };
-
+          const txt=ensureSunoPackText()
+          if(!txt)return null
+          const marker='```json\n'
+          try{
+            const i=txt.lastIndexOf(marker)
+            if(i<0)throw Error()
+            JSON.parse(txt.slice(i+marker.length,txt.lastIndexOf('\n```')))
+          }catch{showToast('摘要格式錯誤，請重新載入報告');return null}
+          return txt
+        }
         const handleCopySunoPack = async () => {
-          if (state.sunoPackLyricMode !== "ai_write" && !(state.userLyricsText || "").trim()) {
-            showToast("請先貼上或匯入你的現成歌詞，再複製指令包");
-            if (els.userLyricsInput) els.userLyricsInput.focus();
-            return;
-          }
-          let autoCap = false;
-          if (state.sunoPackLyricMode === "ai_write" && typeof autoCaptureUnsavedNbInput === "function") {
-            autoCap = autoCaptureUnsavedNbInput();
-          }
-          const txt = ensureSunoPackText();
+          const txt = checkedPack54();
           if (!txt) return;
-          const activeNb = state.sunoPackLyricMode === "ai_write" ? getEnabledNotebookSources() : [];
+          const activeNb = state.sunoPackLyricMode === "ai_write" && !resolveSunoPackLanguage(state.lastResult).isInstrumental ? getEnabledNotebookSources() : [];
           const attCnt = activeNb.filter((s) => isAttachmentSource(s)).length;
           const spTag = activeNb.length > 0 && state.sunoPackSinglePassAlchemy ? "（含單輪煉金）" : "";
-          const capTag = autoCap ? "已收編素材並" : "已";
+          const capTag = "已";
           const attTag = attCnt > 0 ? `｜記得把 ${attCnt} 個附件拖進對話框` : "";
           const copiedOk = await copyText(txt, `${capTag}複製 Suno v6 指令包${spTag}（${txt.length.toLocaleString()} 字元${attTag}）`);
           if (!copiedOk && els.sunoPackPreviewWrap) {
@@ -1357,12 +1185,7 @@ import { closeOfflineModal } from './main.js';
         if (els.toggleSunoPackPreviewBtn && els.sunoPackPreviewWrap) {
           els.toggleSunoPackPreviewBtn.addEventListener("click", () => {
             const willOpen = els.sunoPackPreviewWrap.classList.contains("hidden");
-            if (willOpen) {
-              if (state.sunoPackLyricMode === "ai_write" && typeof autoCaptureUnsavedNbInput === "function") {
-                autoCaptureUnsavedNbInput();
-              }
-              ensureSunoPackText();
-            }
+            if (willOpen && !checkedPack54())return
             els.sunoPackPreviewWrap.classList.toggle("hidden", !willOpen);
             els.toggleSunoPackPreviewBtn.textContent = willOpen ? "收合指令內容" : "預覽／收合指令內容";
           });
@@ -1370,10 +1193,7 @@ import { closeOfflineModal } from './main.js';
 
         if (els.downloadSunoPackBtn) {
           els.downloadSunoPackBtn.addEventListener("click", () => {
-            if (state.sunoPackLyricMode === "ai_write" && typeof autoCaptureUnsavedNbInput === "function") {
-              autoCaptureUnsavedNbInput();
-            }
-            const txt = ensureSunoPackText();
+            const txt = checkedPack54();
             if (!txt) return;
             const blob = new Blob([txt], { type: "text/plain;charset=utf-8" });
             const url = URL.createObjectURL(blob);
@@ -1641,19 +1461,7 @@ import { closeOfflineModal } from './main.js';
           if (nbSendAlcLyricsBtn) {
             const res = state.nbLastAlchemy;
             if (!res || !res.generated_lyrics) return;
-            state.userLyricsText = res.generated_lyrics;
-            if (els.userLyricsInput) els.userLyricsInput.value = state.userLyricsText;
-            if (res.song_title) {
-              state.userLyricsTitle = res.song_title;
-              if (els.userLyricsTitleInput) els.userLyricsTitleInput.value = state.userLyricsTitle;
-            }
-            state.sunoPackLyricMode = "user_locked";
-            saveState();
-            syncLyricModeUI();
-            updateSunoPackButtonLabel();
-            updateSunoPackPreview();
-            if (els.userLyricsPanel) els.userLyricsPanel.scrollIntoView({ behavior: "smooth", block: "start" });
-            showToast("已將完整歌詞帶入「2. 鎖定現成歌詞配樂區」，可直接套用快捷標籤或打包 Suno");
+            document.dispatchEvent(new CustomEvent('lyrics54',{detail:{words:res.generated_lyrics,title:res.song_title||""}}));
             return;
           }
 
@@ -1698,6 +1506,7 @@ import { closeOfflineModal } from './main.js';
                 const lenEl = $("fidelityPromptLen");
                 if (outEl) outEl.textContent = txt;
                 if (lenEl) lenEl.textContent = `${txt.length.toLocaleString()} 字元`;
+                if($('fidelityOld54'))$('fidelityOld54').hidden=state.fidelityDirectResult?._source54===txt
                 refreshBenchPatchPreview();
               }
               const lbl = tgt === "chatgpt" ? "ChatGPT 精準校驗版" : tgt === "gemini" ? "Gemini 情感氣口版" : "雙平台通用版";
@@ -1706,8 +1515,32 @@ import { closeOfflineModal } from './main.js';
             return;
           }
 
+          const transfer=e.target.closest('[data-field54]')
+          if(transfer){
+            const {field54,value54}=transfer.dataset
+            const value=copyStore[Number(value54)]
+            if(value)document.dispatchEvent(new CustomEvent('four54',{detail:{[field54]:value}}))
+            return
+          }
+          const sendTrack=e.target.closest('[data-send-track54]')
+          if(sendTrack&&state.fidelityDirectResult){
+            const r=state.fidelityDirectResult
+            const detail={style:r['track_'+sendTrack.dataset.sendTrack54+'_styles']}
+            for(const k of ['title','words','exclude'])if($('take54'+k)?.checked)detail[k]=r[{title:'title_en',words:'lyrics_with_tags',exclude:'exclude_styles'}[k]]
+            document.dispatchEvent(new CustomEvent('four54',{detail}))
+            return
+          }
+          const listen=e.target.closest('[data-peak54]')
+          if(listen){
+            const player=$('benchPlayer54')
+            if(player){player.currentTime=Number(listen.dataset.peak54);player.play().catch(()=>showToast('請在試聽器按播放'))}
+            return
+          }
+          if(e.target.closest('#cancelF54')){state.fidAbort54?.abort();return}
+          if(e.target.closest('#cancelBench54')){state.evalAbort54?.abort();return}
           const jumpUlBtn = e.target.closest('[data-action="jump-user-lyrics"]');
           if (jumpUlBtn) {
+            document.dispatchEvent(new CustomEvent('tab54',{detail:'lyrics'}))
             if (state.sunoPackLyricMode === "ai_write") {
               state.sunoPackLyricMode = "user_locked";
               saveState();
@@ -1720,7 +1553,7 @@ import { closeOfflineModal } from './main.js';
             if (els.userLyricsInput) {
               setTimeout(() => els.userLyricsInput.focus(), 250);
             }
-            showToast("已前往「現成歌詞配樂區」，貼上歌詞後下方還原 Prompt 會即時同步");
+            showToast("請貼上歌詞並於風格參考區勾選帶入現成歌詞");
             return;
           }
 
@@ -1737,7 +1570,7 @@ import { closeOfflineModal } from './main.js';
               : ulCheck.active
               ? `已複製高還原 Prompt＋現成歌詞（${ulCheck.isPolish ? "輕修對拍" : "逐字鎖定"} · ${txt.length.toLocaleString()} 字元）`
               : `已複製高還原 Prompt（${txt.length.toLocaleString()} 字元）`;
-            copyText(txt, copyMsg);
+            copyText(txt, copyMsg).then(ok=>{if(!ok)return;
             const origLabel = fidCopyBtn.getAttribute("data-orig-label") || fidCopyBtn.textContent;
             fidCopyBtn.setAttribute("data-orig-label", origLabel);
             fidCopyBtn.textContent = "✓ 已複製";
@@ -1746,7 +1579,7 @@ import { closeOfflineModal } from './main.js';
             fidCopyBtn._flashTimer = setTimeout(() => {
               fidCopyBtn.textContent = origLabel;
               fidCopyBtn.classList.remove("copied");
-            }, 1300);
+            }, 1300);})
             return;
           }
 
@@ -1756,6 +1589,8 @@ import { closeOfflineModal } from './main.js';
           }
 
           if (e.target.closest('[data-action="clear-fidelity-direct"]')) {
+            state.fidAbort54?.abort()
+            if($('partial54')){$('partial54').hidden=true;$('partial54').querySelector('pre').textContent=''}
             state.fidelityDirectResult = null;
             const outWrap = $("fidelityDirectOutWrap");
             const stEl = $("fidelityDirectStatus");
@@ -1773,12 +1608,17 @@ import { closeOfflineModal } from './main.js';
               : state.fidelityDirectResult.track_c_styles;
             if (styleStr) {
               state.sunoEvalRound1Styles = styleStr;
+              state.evalExclude54=state.fidelityDirectResult.exclude_styles
+              state.evalLyrics54=state.fidelityDirectResult.lyrics_with_tags
+              state.evalSettings54=state.fidelityDirectResult.suno_settings_zh
+              if($('benchExclude54'))$('benchExclude54').value=state.evalExclude54
+              document.dispatchEvent(new CustomEvent('tab54',{detail:'bench'}))
               const r1Input = $("benchR1StylesInput");
               if (r1Input) r1Input.value = styleStr;
               refreshBenchPatchPreview();
               const benchEl = $("benchLabWrap");
               if (benchEl) benchEl.scrollIntoView({ behavior: "smooth", block: "center" });
-              showToast(`已將 Track ${trk} Styles 帶入 8 維度回測實驗室（第一輪基準）`);
+              showToast(`已將 Track ${trk} Styles 與 Exclude 帶入 8 維度回測實驗室（第一輪基準）`);
             }
             return;
           }
@@ -1826,7 +1666,7 @@ import { closeOfflineModal } from './main.js';
               return;
             }
             const txt = buildRound2DiffPatchPrompt(state.sunoEvalReport, state.lastResult, state.fidelityPromptTarget);
-            copyText(txt, `已複製二輪偏差修補 Prompt（${txt.length.toLocaleString()} 字元）`);
+            copyText(txt, `已複製二輪偏差修補 Prompt（${txt.length.toLocaleString()} 字元）`).then(ok=>{if(!ok)return;
             const origLabel = copyPatchBtn.getAttribute("data-orig-label") || copyPatchBtn.textContent;
             copyPatchBtn.setAttribute("data-orig-label", origLabel);
             copyPatchBtn.textContent = "✓ 已複製 Patch";
@@ -1835,7 +1675,7 @@ import { closeOfflineModal } from './main.js';
             copyPatchBtn._flashTimer = setTimeout(() => {
               copyPatchBtn.textContent = origLabel;
               copyPatchBtn.classList.remove("copied");
-            }, 1300);
+            }, 1300);})
             return;
           }
 
@@ -1850,7 +1690,7 @@ import { closeOfflineModal } from './main.js';
             const url = URL.createObjectURL(blob);
             const a = document.createElement("a");
             a.href = url;
-            a.download = `suno-round2-diff-patch-${Date.now()}.txt`;
+            a.download = `suno-round${(state.sunoEvalHistory.at(-1)?.round||1)+1}-diff-patch-${Date.now()}.txt`;
             document.body.appendChild(a);
             a.click();
             a.remove();
@@ -1871,6 +1711,9 @@ import { closeOfflineModal } from './main.js';
 
           const clearBenchBtn = e.target.closest('[data-action="clear-bench-eval"]');
           if (clearBenchBtn) {
+            state.evalAbort54?.abort()
+            state.sunoEvalRound1Styles='';state.evalExclude54=undefined
+            state.evalLyrics54='';state.evalSettings54=''
             if (state.sunoEvalUrl) {
               try { URL.revokeObjectURL(state.sunoEvalUrl); } catch {}
             }
@@ -1889,9 +1732,13 @@ import { closeOfflineModal } from './main.js';
 
           const copyBtn = e.target.closest(".copy-trigger");
           if (copyBtn) {
+            if(copyBtn.dataset.copyId54){
+              copyText($(copyBtn.dataset.copyId54)?.textContent)
+              return
+            }
             const idx = Number(copyBtn.getAttribute("data-copy-idx"));
             if (Number.isInteger(idx) && idx >= 0 && idx < copyStore.length) {
-              copyText(copyStore[idx], "已複製");
+              copyText(copyStore[idx], "已複製").then(ok=>{if(!ok)return;
               const origLabel = copyBtn.getAttribute("data-orig-label") || copyBtn.textContent;
               copyBtn.setAttribute("data-orig-label", origLabel);
               copyBtn.textContent = "✓ 已複製";
@@ -1900,7 +1747,7 @@ import { closeOfflineModal } from './main.js';
               copyBtn._flashTimer = setTimeout(() => {
                 copyBtn.textContent = origLabel;
                 copyBtn.classList.remove("copied");
-              }, 1300);
+              }, 1300);})
             }
             return;
           }

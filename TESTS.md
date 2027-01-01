@@ -1,3 +1,30 @@
+# Studio 5.4 驗證
+
+先執行 `npm ci` 與 `npm run build`。瀏覽器測試使用 Python、Playwright 與系統的 Chromium。請在專案根目錄執行。
+
+```sh
+node test53.mjs
+node plan51_test.mjs
+node engine_test.mjs
+STUDIO_EXTENDED_TEST=1 python3 studio54_test.py
+STUDIO_EXTENDED_TEST=1 python3 fidelity54_test.py
+python3 pack54_test.py
+python3 material54_test.py
+python3 studio53_test.py
+python3 regression.py
+python3 manual_test.py
+python3 creator_test.py
+python3 transfer_test.py
+python3 gemini_test.py
+python3 web52_test.py
+```
+
+- studio54_test 檢查十份範例的完整專案來回、六頁桌機與手機版面、選取文字插入標籤、原稿與撤銷、三份草稿、V1 匯入、損壞備份、重新整理、儲存空間不足。
+- pack54_test 與 material54_test 檢查 16 套架構、指令預覽與匯出、素材分卡與匯入、貼回及純器樂處理。
+- fidelity54_test 檢查 Gemini 取消、截斷、原詞差異、方案與回測連動，延伸測試連續執行到第 11 輪。
+- 若有可使用的歌曲，執行 `python3 studio_test.py 音檔絕對路徑` 驗證本機播放、選段、縮放與分段復原。此次使用《將天敞開》M4A，檔案未隨附。
+- Gemini 以模擬回覆驗證。測試未送出真實 API 請求，也未在 Suno 生成成品。53 項核對的範圍與限制請見 Review54.md。
+
 # Studio 4.0 驗證
 
 - node engine_test.mjs 通過 76、100、120、156 BPM、無調性脈衝、四種三和弦以及 44.1 / 48 kHz 響度測試。30 秒處的 96 → 132 BPM 及 C → D 大調變化均於 36 秒回報。

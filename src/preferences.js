@@ -74,14 +74,14 @@ import { fmtMMSS, showToast } from './utils.js';
                 .map((s, idx) => ({
                   id: String(s.id || `nb_${Date.now()}_${idx}`),
                   kind: s.kind === "attachment" ? "attachment" : "text",
-                  title: String(s.title || `靈感素材 #${idx + 1}`).slice(0, 80),
+                  title: String(s.title || `靈感素材 #${idx + 1}`),
                   role: ["story", "hook", "vocab", "contrast", "draft"].includes(s.role) ? s.role : "story",
-                  content: String(s.content || "").slice(0, 40000),
-                  fileName: s.fileName ? String(s.fileName).slice(0, 140) : "",
-                  fileExt: s.fileExt ? String(s.fileExt).slice(0, 16) : "",
+                  content: String(s.content || ""),
+                  fileName: s.fileName ? String(s.fileName) : "",
+                  fileExt: s.fileExt ? String(s.fileExt) : "",
                   fileSize: Number(s.fileSize) || 0,
                   enabled: s.enabled !== false,
-                  origin: String(s.origin || (s.kind === "attachment" ? "附件" : "手動")).slice(0, 24),
+                  origin: String(s.origin || (s.kind === "attachment" ? "附件" : "手動")),
                   createdAt: Number(s.createdAt) || Date.now()
                 }));
             }
@@ -149,10 +149,13 @@ import { fmtMMSS, showToast } from './utils.js';
         }
       }
 
-      function saveNotebookSources() {
+      function saveNotebookSources(onError) {
         try {
-          storage.setItem(NOTEBOOK_STORAGE_KEY, JSON.stringify(state.nbSources));
-          return true;
+          let ok=true;
+          storage.setItem(NOTEBOOK_STORAGE_KEY, JSON.stringify(state.nbSources),()=>{
+            ok=false;onError?.();showToast("素材尚未保存，請匯出素材本備份");
+          });
+          return ok;
         } catch {
           showToast("瀏覽器儲存空間已滿，建議點「匯出素材本 .json」備份並精簡長素材");
           return false;

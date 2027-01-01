@@ -49,10 +49,10 @@ export async function initialize(){
 }
 export const storage={
  getItem(key){return cache.get(key)??localStorage.getItem(key)},
- setItem(key,value){
+ setItem(key,value,onError){
    cache.set(key,value);
-   if(!db){localStorage.setItem(key,value);return}
-   put('settings',key,value).catch(()=>status('儲存失敗，請立即下載備份'));
+   if(!db){try{localStorage.setItem(key,value)}catch(e){if(onError)onError(e);else throw e}return}
+   put('settings',key,value).catch(e=>{status('儲存失敗，請立即下載備份');onError?.(e)});
  }
 };
 export function projects(snapshot,restore){

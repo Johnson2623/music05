@@ -32,6 +32,7 @@ import { els } from './state.js';
 
       async function copyText(text, label = "已複製到剪貼簿") {
         const content = String(text ?? "");
+        if(!content.trim()){showToast("沒有可複製的內容");return false}
         try {
           if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
             await navigator.clipboard.writeText(content);
@@ -61,7 +62,13 @@ import { els } from './state.js';
           showToast(label);
           return true;
         }
-        showToast("剪貼簿受限，已展開預覽框供手動全選或下載 .txt");
+        const preview=document.createElement("dialog")
+        preview.style.cssText="width:min(90vw,560px);box-sizing:border-box"
+        const input=document.createElement("textarea"),close=document.createElement("button")
+        input.value=content;input.readOnly=true;input.rows=10;input.style.width="100%"
+        close.textContent="關閉";close.onclick=()=>preview.close()
+        preview.append("剪貼簿受限，請手動複製下方文字。",input,close)
+        preview.onclose=()=>preview.remove();document.body.append(preview);preview.showModal();input.select()
         return false;
       }
 

@@ -1,3 +1,4 @@
+import {read53} from './creator.js'
 import { DEMO_RESULT } from './examples.js';
 import { $, els, state } from './state.js';
 import { escapeHtml, fmtMMSS, showToast } from './utils.js';
@@ -20,7 +21,7 @@ import { buildSunoV6InstructionPack, updateSunoPackPreview } from './suno.js';
       ];
 
       function parseKeyRootAndMode(keyStr) {
-        const s = String(keyStr || "").trim();
+        const s = String(keyStr || "").trim().replace('♭','b').replace('♯','#').replace('大調',' major').replace('小調',' minor').replace(/^([A-G][#b]?)m$/i,'$1 minor');
         const m = s.match(/\b([A-G](?:#|b)?)\s*(major|minor|maj|min)\b/i);
         if (!m) return null;
         const enh = { "Db": "C#", "D#": "Eb", "Gb": "F#", "G#": "Ab", "A#": "Bb" };
@@ -34,31 +35,29 @@ import { buildSunoV6InstructionPack, updateSunoPackPreview } from './suno.js';
       function compareOriginalVsSunoDsp(origMeta, origData, sunoMeta, sunoFileName) {
         const hasOrigDsp = Boolean(origMeta && origMeta.specStats?.bands?.length);
         const ov = origData?.track_overview || {};
-        const origBpm = hasOrigDsp ? origMeta.estBpm : (Number(ov.estimated_bpm) || 0);
-        const origMeter = hasOrigDsp ? origMeta.meter : String(ov.time_signature || "4/4").split("（")[0].trim();
-        const origKeyStr = hasOrigDsp ? origMeta.estKey : String(ov.estimated_key || "").split("（")[0].trim();
-
-        const sunoBpm = sunoMeta.estBpm || 80;
-        const sunoMeter = sunoMeta.meter || "4/4";
-        const sunoKeyStr = sunoMeta.estKey || "";
-
-        // 1. 速度與拍號（16%）
-        const bpmDiff = origBpm ? (sunoBpm - origBpm) : 0;
+        const bpm=v=>Number(v)>=30&&Number(v)<=300?Number(v):null
+        const origBpm=bpm(ov.estimated_bpm??(origMeta?.tempoConfidence<35?null:origMeta?.estBpm))
+        const meter=x=>String(x||'').match(/^(\d+\/\d+)/)?.[1]||''
+        const origMeter=meter(ov.time_signature||origMeta?.meter)
+        const origKeyStr=String(ov.estimated_key||origMeta?.estKey||'').split('（')[0].trim()
+        const sunoBpm=sunoMeta.tempoConfidence<35?null:bpm(sunoMeta.estBpm),sunoMeter=meter(sunoMeta.meter)
+        const sunoKeyStr=sunoMeta.keyConfidence<35?'':sunoMeta.estKey||''
+        const bpmDiff=origBpm&&sunoBpm?sunoBpm-origBpm:0
         const absBpmDiff = Math.abs(bpmDiff);
-        const isHalfDoubleAlias = Boolean(origBpm && (Math.abs(sunoBpm * 2 - origBpm) <= 6 || Math.abs(sunoBpm - origBpm * 2) <= 6));
-        const meterMatch = origMeter && sunoMeter ? (origMeter.slice(0, 3) === sunoMeter.slice(0, 3)) : true;
-        let bpmScore = 80;
+        const isHalfDoubleAlias = Boolean(origBpm && sunoBpm && (Math.abs(sunoBpm * 2 - origBpm) <= 6 || Math.abs(sunoBpm - origBpm * 2) <= 6));
+        const meterMatch = origMeter && sunoMeter ? (origMeter === sunoMeter) : true;
+        let bpmScore = null;
         let bpmDetail = "";
-        if (origBpm) {
+        if (origBpm && sunoBpm) {
           if (isHalfDoubleAlias) {
-            bpmScore = 62;
-            bpmDetail = `原曲 ~${origBpm} vs Suno ~${sunoBpm} BPM（⚠️ 半／倍拍誤差，拍號 ${origMeter}→${sunoMeter}）`;
+            bpmScore = null;
+            bpmDetail = `基準 ~${origBpm} vs Suno ~${sunoBpm} BPM（⚠️ 疑似半／倍拍，請試聽，拍號 ${origMeter}→${sunoMeter}）`;
           } else {
             bpmScore = Math.round(clamp(100 - absBpmDiff * 3.8 - (meterMatch ? 0 : 14), 15, 100));
-            bpmDetail = `原曲 ~${origBpm} vs Suno ~${sunoBpm} BPM（差 ${bpmDiff >= 0 ? "+" : ""}${bpmDiff}｜拍號 ${meterMatch ? "吻合" : `${origMeter}→${sunoMeter}`}）`;
+            bpmDetail = `基準 ~${origBpm} vs Suno ~${sunoBpm} BPM（差 ${bpmDiff >= 0 ? "+" : ""}${bpmDiff}｜拍號 ${!origMeter||!sunoMeter ? "缺少對照" : meterMatch ? "吻合" : `${origMeter}→${sunoMeter}`}）`;
           }
         } else {
-          bpmDetail = `Suno 實測 ~${sunoBpm} BPM / ${sunoMeter}（無原曲 BPM 基準）`;
+          bpmDetail = `速度缺少對照（基準 ${origBpm??"—"} ／ 成品 ${sunoBpm??"—"}）`;
         }
 
         // 2. 調性與和聲色度（14%）
@@ -68,7 +67,7 @@ import { buildSunoV6InstructionPack, updateSunoPackPreview } from './suno.js';
         if (hasOrigDsp && Array.isArray(origMeta.globalChroma) && Array.isArray(sunoMeta.globalChroma)) {
           chromaSim = cosineSim(origMeta.globalChroma, sunoMeta.globalChroma);
         }
-        let keyScore = 70;
+        let keyScore = null;
         let keyDetail = `${origKeyStr || "未知"} vs ${sunoKeyStr}`;
         if (okObj && skObj) {
           const sameKey = okObj.name === skObj.name;
@@ -134,7 +133,7 @@ import { buildSunoV6InstructionPack, updateSunoPackPreview } from './suno.js';
           const corrPts = clamp((arcCorr + 0.25) / 1.15, 0, 1) * 100;
           arcScore = Math.round(clamp(corrPts * 0.72 + (100 - Math.abs(climaxDiffPct) * 1.4) * 0.28, 15, 100));
           arcDetail = `曲線相關 r=${arcCorr.toFixed(2)}｜高潮 ${Math.round(origMeta.climaxPosRatio * 100)}%→${Math.round(sunoMeta.climaxPosRatio * 100)}%（差 ${climaxDiffPct >= 0 ? "+" : ""}${climaxDiffPct}%）`;
-        } else if (Array.isArray(origData?.sections) && origData.sections.length >= 2) {
+        } else if (Array.isArray(origData?.sections) && origData.sections.length >= 2 && origData.sections.every(s=>s.energy_level>0&&s.end_sec>s.start_sec)) {
           const oSecs = origData.sections;
           const totalD = Math.max(1, Number(ov.duration_sec) || Number(oSecs[oSecs.length - 1]?.end_sec) || 180);
           const jsonCurve32 = [];
@@ -170,7 +169,7 @@ import { buildSunoV6InstructionPack, updateSunoPackPreview } from './suno.js';
         let grooveScore = null;
         let grooveDetail = "需原曲本機 MIR v4 比對 16 格微律動";
         let grooveSimPct = null, swingDiff = 0, stabDiff = 0, patternSame = true;
-        if (hasOrigDsp && origMeta.groove && sunoMeta.groove) {
+        if (hasOrigDsp && [origMeta.groove,sunoMeta.groove].every(g=>g&&['kick16','snare16','hat16'].every(k=>g[k]?.length===16))) {
           const og = origMeta.groove, sg = sunoMeta.groove;
           patternSame = og.drumPatternId === sg.drumPatternId;
           swingDiff = (sg.swingPct ?? 50) - (og.swingPct ?? 50);
@@ -194,7 +193,7 @@ import { buildSunoV6InstructionPack, updateSunoPackPreview } from './suno.js';
         let vocalScore = null;
         let vocalDetail = "需原曲本機 MIR v4 比對 YIN 音域";
         let medianSemiDiff = 0, liftDiff = null;
-        if (hasOrigDsp && origMeta.vocalMir && sunoMeta.vocalMir) {
+        if (hasOrigDsp && !ov.instrumental && origMeta.vocalMir && sunoMeta.vocalMir) {
           const ovM = origMeta.vocalMir, svM = sunoMeta.vocalMir;
           if (ovM.medianPitchHz > 0 && svM.medianPitchHz > 0) {
             medianSemiDiff = Number((12 * Math.log2(svM.medianPitchHz / ovM.medianPitchHz)).toFixed(1));
@@ -208,7 +207,7 @@ import { buildSunoV6InstructionPack, updateSunoPackPreview } from './suno.js';
             ));
             vocalDetail = `原 ${ovM.pitchRangeStr} (${ovM.medianPitchNote}) → Suno ${svM.pitchRangeStr} (${svM.medianPitchNote}, 差 ${medianSemiDiff >= 0 ? "+" : ""}${medianSemiDiff}半音${liftDiff !== null ? `, 副歌跳升差 ${liftDiff >= 0 ? "+" : ""}${liftDiff}st` : ""})`;
           } else {
-            const actDiff = Math.abs((svM.vocalActivityRatio || 0) - (ovM.vocalActivityRatio || 0));
+            const actDiff = Math.abs(svM.vocalActivityRatio-ovM.vocalActivityRatio);
             vocalScore = Math.round(clamp(100 - actDiff * 1.8, 25, 100));
             vocalDetail = `旋律活躍度 原 ${ovM.vocalActivityRatio}% → Suno ${svM.vocalActivityRatio}%`;
           }
@@ -225,10 +224,11 @@ import { buildSunoV6InstructionPack, updateSunoPackPreview } from './suno.js';
           { key: "vocal", label: "⑧ YIN 音域與副歌跳升", weight: 0.10, score: vocalScore, detail: vocalDetail }
         ];
 
-        const validDims = dims.filter((d) => d.score !== null);
-        const totalW = validDims.reduce((a, d) => a + d.weight, 0) || 1;
-        const overallScore = Math.round(validDims.reduce((a, d) => a + d.score * d.weight, 0) / totalW);
-        const grade = overallScore >= 88 ? "S 級（極高保真）"
+        for(const dim of dims)if(!Number.isFinite(dim.score))dim.score=null
+        const validDims=dims.filter(d=>d.score!==null);
+        const totalW = validDims.reduce((a, d) => a + d.weight, 0);
+        const overallScore = totalW<0.5?null:Math.round(validDims.reduce((a, d) => a + d.score * d.weight, 0) / totalW);
+        const grade = overallScore===null?"基準不足，僅列單項":overallScore >= 88 ? "S 級（極高保真）"
           : overallScore >= 78 ? "A 級（高度神似）"
           : overallScore >= 66 ? "B 級（輪廓吻合，可微調）"
           : overallScore >= 52 ? "C 級（明顯偏移，建議二輪修補）"
@@ -240,8 +240,8 @@ import { buildSunoV6InstructionPack, updateSunoPackPreview } from './suno.js';
         if (origBpm && isHalfDoubleAlias) {
           driftDiagnostics.push({
             severity: 10, dim: "速度與拍號",
-            issue: `Suno 速度落入半／倍拍誤差（原 ~${origBpm} vs Suno ~${sunoBpm} BPM）`,
-            fixHint: `[-] 移除模糊速度詞 → [+] 前 120 字元鎖定 \`${origBpm} BPM, ${origBpm < 95 ? "slow laid-back half-time pulse" : "steady driving pulse"}\`；Exclude 加入 \`${origBpm < 95 ? "double-time beat, rushed tempo" : "slow half-time, sluggish ballad"}\`。`
+            issue: `Suno 速度落入疑似半／倍拍，請試聽（原 ~${origBpm} vs Suno ~${sunoBpm} BPM）`,
+            fixHint:"請先試聽重拍再選擇節拍層級，確認前先保留速度設定。"
           });
         } else if (origBpm && absBpmDiff >= 6) {
           driftDiagnostics.push({
@@ -255,7 +255,7 @@ import { buildSunoV6InstructionPack, updateSunoPackPreview } from './suno.js';
         if (!meterMatch) {
           driftDiagnostics.push({
             severity: 8, dim: "速度與拍號",
-            issue: `拍號不一致（原曲 ${origMeter} → Suno ${sunoMeter}）`,
+            issue: `拍號不一致（基準 ${origMeter} → Suno ${sunoMeter}）`,
             fixHint: `[+] Styles 前 120 字元鎖定 \`${origMeter} time signature\` 與對應重音律動。`
           });
         }
@@ -359,7 +359,7 @@ import { buildSunoV6InstructionPack, updateSunoPackPreview } from './suno.js';
 
         return {
           sunoFileName: sunoFileName || "Suno 生成音檔",
-          hasOrigDsp,
+          hasOrigDsp,dimensions:validDims.length,weight:Math.round(totalW*100),
           overallScore,
           grade,
           dims,
@@ -368,8 +368,8 @@ import { buildSunoV6InstructionPack, updateSunoPackPreview } from './suno.js';
           driftDiagnostics,
           sunoSummary: {
             duration: fmtMMSS(sunoMeta.durationSec),
-            bpm: sunoBpm,
-            meter: sunoMeter,
+            bpm: sunoBpm??"—",
+            meter: sunoMeter||"—",
             key: sunoKeyStr,
             crest: sunoMeta.crestFactorDb,
             centroid: sunoMeta.specStats.spectralCentroidHz,
@@ -384,17 +384,17 @@ import { buildSunoV6InstructionPack, updateSunoPackPreview } from './suno.js';
       function buildRound2DiffPatchPrompt(report, origData, variant) {
         if (!report) return "";
         const target = ["both", "chatgpt", "gemini"].includes(variant) ? variant : (state.fidelityPromptTarget || "both");
-        const r1Styles = (state.sunoEvalRound1Styles || "").trim() || origData?.suno_export?.style_long || origData?.suno_export?.style_short || "（使用者未貼入上一輪 Styles，請依據原曲基準與 8 維度偏差直接重寫 Patch）";
-        const origExcl = origData?.suno_export?.exclude_styles || "-";
+        const r1Styles = (state.sunoEvalRound1Styles || "").trim() || report.defaultStyles || "（使用者未貼入上一輪 Styles，請依據原曲基準與 8 維度偏差直接重寫 Patch）";
+        const origExcl = state.evalExclude54 ?? report.defaultExclude ?? "-";
         const quickIssues = (state.sunoEvalQuickIssues || [])
           .map((id) => BENCH_QUICK_ISSUES.find((x) => x.id === id))
           .filter(Boolean);
         const subjNote = (state.sunoEvalSubjNote || "").trim();
         const hist = Array.isArray(state.sunoEvalHistory) ? state.sunoEvalHistory : [];
-        const roundNo = Math.max(1, hist.length);
+        const roundNo = (hist.at(-1)?.round||1);
 
         const histTrendLine = hist.length >= 2
-          ? `- 多輪收斂軌跡：${hist.map((h) => `R${h.round} ${h.overallScore}分(${h.fileName})`).join(" → ")}`
+          ? `- 多輪收斂軌跡：${hist.map((h) => `R${h.round} ${h.overallScore??"—"}分`).join(" → ")}`
           : "";
 
         const dimTable = report.dims
@@ -407,7 +407,7 @@ import { buildSunoV6InstructionPack, updateSunoPackPreview } from './suno.js';
 
         const driftLines = report.driftDiagnostics.length
           ? report.driftDiagnostics.slice(0, 5).map((d, i) => `  ${i + 1}. [${d.dim}] ${d.issue}\n     → 建議補丁：${d.fixHint}`).join("\n")
-          : "  （8 維度物理指標全數達標，僅依下方主觀聽感微調拋光即可。）";
+          : "  （沒有可判定的偏差，缺乏對照者不可臆測。）";
 
         const subjLines = [
           ...quickIssues.map((q) => `  - ${q.label}：${q.detail}`),
@@ -419,7 +419,7 @@ import { buildSunoV6InstructionPack, updateSunoPackPreview } from './suno.js';
           : "  - （尚無 ≥80 分鎖定維度，請優先校準速度、調性與 HPSS 打擊織度）";
 
         return `【v41 8 維度 MIR v4 精準偏差修補模式（Round ${roundNo} → Round ${roundNo + 1} Minimal Diff Patch · ${target.toUpperCase()}）】
-你正在執行「原曲 vs Suno 生成成品（\`${report.sunoFileName}\`）」的**數據驅動單變因收斂修補**。本輪 8 維度 MIR v4 綜合評分為 **${report.overallScore} / 100（${report.grade}）**。
+你正在執行「${report.ref54} vs Suno 生成成品」的**數據驅動單變因收斂修補**。本輪 8 維度 MIR v4 綜合評分為 **${report.overallScore??"—"} / 100（${report.grade}）**。
 
 【最高修補原則（禁止洗掉已達標成果）】
 1. **鎖定 ≥80 分達標維度不動**：保留已達標維度的核心詞彙與前段權重位置。
@@ -427,7 +427,9 @@ import { buildSunoV6InstructionPack, updateSunoPackPreview } from './suno.js';
 3. **版權與格式不變**：零藝人／原曲名、Styles 100% 純正面描述、Exclude 純名詞無 \`"no"\`。
 
 ==============================
-【一、8 維度 MIR v4 雙音檔量化成績單】
+【一、回測依據】有效 ${report.dimensions}/8，涵蓋權重 ${report.weight}%。缺少對照項目請保留不動。基準設定優先於原曲。
+- 基準 ${report.ref54}，${report.goal54}
+- 上一輪設定 ${state.evalSettings54||"未填"}
 - Suno 實測摘要：${report.sunoSummary.duration}｜~${report.sunoSummary.bpm} BPM｜${report.sunoSummary.meter}｜${report.sunoSummary.key}｜HPSS打擊 ${report.sunoSummary.percPct ?? "-"}%｜律動 ${report.sunoSummary.drumPatternZh}｜音域 ${report.sunoSummary.vocalRange}｜Crest ${report.sunoSummary.crest} dB
 ${histTrendLine ? `${histTrendLine}\n` : ""}| 評分維度 | 得分 | 狀態 | 量化比對細節 |
 | :--- | :---: | :---: | :--- |
@@ -449,7 +451,7 @@ ${subjLines}
 
 ==============================
 【六、請按以下 5 欄輸出 Patch v${roundNo + 1}（直接貼回 Suno v6 驗證下一輪）】
-1. **偏差歸因診斷（2–3 句）**：判別落差源自「前 160 字元權重不足」、「詞彙衝突」還是「Suno 模型慣性」。
+1. **偏差歸因診斷（2–3 句）**：判別落差源自「核心描述不足」、「詞彙衝突」還是「Suno 模型慣性」。
 2. **最小差分 Diff 清單**：用 \`[-] 移除詞 → [+] 新增／前移詞\` 列出本次修改的 1–4 處，並說明如何保護已達標維度。
 3. **Suno v6 \`Styles (Patch v${roundNo + 1})\`**（單行純正面英文描述＋實際字元數）。
 4. **Suno v6 \`Exclude Styles (Patch v${roundNo + 1})\`**（單行純名詞封鎖本輪跑偏元素）。
@@ -491,18 +493,18 @@ ${subjLines}
           const historyHtml = hist.length
             ? `<div class="bench-history-wrap">
                 <div class="bench-history-head">
-                  <strong>多輪迭代收斂追蹤（本原曲已回測 ${hist.length} 輪）</strong>
+                  <strong>多輪迭代收斂追蹤（第 ${hist.at(-1)?.round} 輪，顯示近 ${hist.length} 輪）</strong>
                   <span class="hint">每次上傳新 Suno Take 自動記錄分數變化</span>
                 </div>
                 <div class="bench-history-list">
                   ${hist.map((h, i) => {
-                    const prev = i > 0 ? hist[i - 1].overallScore : null;
+                    const prev=i>0&&h.overallScore!=null&&hist[i-1].key===h.key?hist[i-1].overallScore:null;
                     const diff = prev !== null ? h.overallScore - prev : null;
                     const deltaSpan = diff !== null
                       ? `<span class="${diff >= 0 ? "bench-delta-up" : "bench-delta-down"}">${diff >= 0 ? `+${diff}▲` : `${diff}▼`}</span>`
                       : "";
                     const isLatest = i === hist.length - 1;
-                    return `<span class="bench-round-pill${isLatest ? " is-latest" : ""}" title="${escapeHtml(h.fileName)}">R${h.round} · ${h.overallScore}分 ${deltaSpan}</span>`;
+                    return `<span class="bench-round-pill${isLatest ? " is-latest" : ""}" title="${escapeHtml(h.fileName)}">R${h.round} · ${h.overallScore??"—"}分 ${deltaSpan}</span>`;
                   }).join("")}
                 </div>
               </div>`
@@ -524,7 +526,7 @@ ${subjLines}
           const abAudioHtml = (hasOrigAudio || sunoUrl)
             ? `<div class="bench-ab-audio">
                 ${hasOrigAudio ? `<div class="bench-audio-box"><strong>原曲參考（A）</strong><audio controls preload="metadata" src="${escapeHtml(state.audioObjectUrl)}"></audio></div>` : ""}
-                ${sunoUrl ? `<div class="bench-audio-box"><strong>Suno 生成成品（B：${escapeHtml(rep.sunoFileName)}）</strong><audio controls preload="metadata" src="${escapeHtml(sunoUrl)}"></audio></div>` : ""}
+                ${sunoUrl ? `<div class="bench-audio-box"><strong>Suno 生成成品（B：${escapeHtml(rep.sunoFileName)}）</strong><audio id="benchPlayer54" controls preload="metadata" src="${escapeHtml(sunoUrl)}"></audio></div>` : ""}
               </div>`
             : "";
 
@@ -533,29 +535,28 @@ ${subjLines}
                 <strong>8 維度自動偵測 Top 偏差（將自動寫入下一輪 Diff Patch）：</strong>
                 ${rep.driftDiagnostics.slice(0, 5).map((d) => `<div>• <strong>${escapeHtml(d.dim)}：</strong>${escapeHtml(d.issue)}</div>`).join("")}
               </div>`
-            : `<div class="alert ok" style="margin-bottom:10px;"><strong>8 維度全數達標：</strong>各項 MIR v4 物理指標與原曲高度接近，可直接定稿或做微幅聽感拋光。</div>`;
+            : `<div class="alert ok" style="margin-bottom:10px;">未偵測到需提示的偏差。請試聽核對，資料不足的項目不計分。</div>`;
 
           resultHtml = `
             <div class="bench-score-banner${gradeCls}">
               <div>
-                <div class="hint">${rep.hasOrigDsp ? "雙音檔 8 維度 MIR v4 深度實測總評（0–100）" : "JSON 基準 × Suno 實測總評（上傳原曲可解鎖全部 8 維度比對）"}</div>
-                <div class="bench-total-num">${rep.overallScore} <span style="font-size:0.86rem;font-weight:700;">/ 100 · ${escapeHtml(rep.grade)}</span></div>
+                <div class="hint">${escapeHtml(rep.ref54)} · 有效 ${rep.dimensions} / 8 項 · 權重 ${rep.weight}% · ${escapeHtml(rep.goal54)}</div>
+                <div class="bench-total-num">${rep.overallScore??"—"} <span style="font-size:0.86rem;font-weight:700;">/ 100 · ${escapeHtml(rep.grade)}</span></div>
               </div>
               <div class="hint">Suno 成品：${escapeHtml(rep.sunoFileName)}（${escapeHtml(rep.sunoSummary.duration)}｜~${rep.sunoSummary.bpm} BPM｜${escapeHtml(rep.sunoSummary.key)}｜打擊 ${rep.sunoSummary.percPct ?? "-"}%｜音域 ${escapeHtml(rep.sunoSummary.vocalRange)}）</div>
             </div>
             ${historyHtml}
+            <details><summary>本機回測紀錄與設定</summary>${hist.map(h=>'<details><summary>R'+h.round+' · '+escapeHtml(h.reference)+' · '+escapeHtml(h.fileName)+'</summary><pre class="code-out" data-round54="'+h.round+'">'+escapeHtml(JSON.stringify(h.snapshot,null,2))+'</pre></details>').join('')}</details>
             ${abAudioHtml}
+            <p class="hint">成品本機信心指標　速度 ${Number(rep.tempoConfidence)||'—'} ／ 調性 ${Number(rep.keyConfidence)||'—'}。低於 35 時暫不採計。其他特徵以列出的測量差異為準，尚無校準信心值。</p>
+            ${Number.isFinite(rep.peak)?'<button type="button" data-peak54="'+rep.peak+'">從高潮前試聽 '+fmtMMSS(rep.peak)+'</button>':''}
             <div class="bench-dim-grid">${dimsHtml}</div>
             ${bandsHtml}
             ${driftsHtml}
             <div class="bench-patch-box">
               <div class="suno-field-head">
-                <strong style="font-size:0.85rem;color:var(--tab-suno);">一鍵「Round ${Math.max(1, hist.length) + 1} 最小差分修補 Prompt（Diff Patch）」</strong>
+                <strong style="font-size:0.85rem;color:var(--tab-suno);">一鍵「Round ${(hist.at(-1)?.round||1) + 1} 最小差分修補 Prompt（Diff Patch）」</strong>
                 <span id="benchPatchLen" class="char-count">${patchPrompt.length.toLocaleString()} 字元</span>
-              </div>
-              <div class="field">
-                <label for="benchR1StylesInput">上一輪實際送進 Suno 的 Styles（可點上方直出卡「送入回測 R1」或手動貼上）</label>
-                <input id="benchR1StylesInput" type="text" value="${r1Val}" placeholder="貼上上一輪 Track A / B / C 的 Styles，讓 AI 只做最小幅 Diff 修改..." />
               </div>
               <div>
                 <div class="hint">勾選你主觀聽出的落差（會與 8 維度客觀偏差合併進修補 Prompt）：</div>
@@ -576,15 +577,20 @@ ${subjLines}
         return `
           <div class="bench-lab" id="benchLabWrap">
             <div class="bench-lab-head">
-              <strong>Suno 成品回測實驗室（v41 8 維度 MIR v4 深度雷達 ＋ 多輪追蹤 ＋ Diff Patch）</strong>
+              <strong>Suno 成品回測與修補建議</strong>
               <span class="badge nokey">純本機運算 · 0 API 費用</span>
             </div>
+            <p class="hint">評分只比較可對照的聲學特徵，分數不代表音樂品質。未填 Styles 或 Exclude 時，修補指令會參考所選基準。涵蓋權重低於 50% 不給總分。草稿僅能比對速度、拍號及調性。半倍拍歧異請先試聽。切換基準後請重新載入成品。</p>
+            <label>下一輪比對基準<select id="benchTarget54">${['原曲','草稿 A','草稿 B','草稿 C'].map((name,i)=>'<option value="'+i+'" '+(+state.evalTarget54===i?'selected':'')+'>'+name+'</option>').join('')}</select></label>
+            <label>實際使用的 Styles<input id="benchR1StylesInput" type="text" value="${r1Val}"></label>
+            <label>實際使用的 Exclude<input id="benchExclude54" type="text" value="${escapeHtml(state.evalExclude54??'')}"></label>
             <div class="bench-upload-row">
+              <button type="button" id="cancelBench54" disabled>取消回測</button>
               <label class="nb-file-label" title="上傳你在 Suno 生成的 MP3 / WAV / M4A 成品，與原曲進行 8 維度 MIR v4 客觀比對">
                 上傳 Suno 生成音檔進行 8 維度回測
                 <input id="sunoEvalFileInput" type="file" accept="audio/*,.mp3,.wav,.m4a,.ogg,.flac,.aac,.webm" />
               </label>
-              <span id="benchEvalStatus" class="hint">${rep ? `最新回測（R${Math.max(1, hist.length)}）：${escapeHtml(rep.sunoFileName)}` : "支援 MP3 / WAV / M4A / FLAC / OGG，並支援原曲 (A) 與 Suno (B) 直接試聽對照"}</span>
+              <span id="benchEvalStatus" class="hint">${rep ? `最新回測（R${(hist.at(-1)?.round||1)}）：${escapeHtml(rep.sunoFileName)}` : "支援 MP3 / WAV / M4A / FLAC / OGG，並支援原曲 (A) 與 Suno (B) 直接試聽對照"}</span>
             </div>
             <div id="benchEvalBody">${resultHtml}</div>
           </div>`;
@@ -592,6 +598,12 @@ ${subjLines}
 
       function refreshBenchPatchPreview() {
         if (!state.sunoEvalReport) return;
+        const latest=state.sunoEvalHistory?.at(-1)
+        if(latest){
+          latest.snapshot=take54()
+          const el=document.querySelector('[data-round54="'+latest.round+'"]')
+          if(el)el.textContent=JSON.stringify(latest.snapshot,null,2)
+        }
         const txt = buildRound2DiffPatchPrompt(state.sunoEvalReport, state.lastResult, state.fidelityPromptTarget);
         const pre = $("benchPatchPreview");
         const lenEl = $("benchPatchLen");
@@ -599,6 +611,9 @@ ${subjLines}
         if (lenEl) lenEl.textContent = `${txt.length.toLocaleString()} 字元`;
       }
 
+      function take54(){
+        return {styles:state.sunoEvalRound1Styles,exclude:state.evalExclude54,lyrics:state.evalLyrics54||'',settings:state.evalSettings54||'',issues:[...state.sunoEvalQuickIssues],note:state.sunoEvalSubjNote}
+      }
       async function handleSunoEvalFileChosen(file) {
         if (!file) return;
         const job=++jobs.eval;
@@ -609,17 +624,24 @@ ${subjLines}
           showToast("此瀏覽器不支援 Web Audio 解碼");
           return;
         }
+        state.evalAbort54?.abort()
+        const ctrl=new AbortController(),cancel=$('cancelBench54')
+        state.evalAbort54=ctrl;cancel.disabled=false
+        const target=+$('benchTarget54').value
+        const draft=target?read53(target-1):null
+        const ref54=draft?'草稿 '+'ABC'[target-1]:'原曲'
+        const ref=draft?{track_overview:{estimated_bpm:draft.tempo,estimated_key:draft.key,time_signature:draft.meter}}:state.lastResult
         const ctx = new AudioCtx();
         try {
           const buf = await file.arrayBuffer();
           const audioBuf = await ctx.decodeAudioData(buf);
           ctx.close().catch(() => {});
 
-          await validateSound(audioBuf,new AbortController().signal); if(job!==jobs.eval)return;
+          await validateSound(audioBuf,ctrl.signal); if(job!==jobs.eval)return;
           const sunoMeta = await analyzeAudioBufferCore(audioBuf, (msg) => {
             if (statusEl) statusEl.textContent = `8 維度回測中：${msg}`;
-          });
-
+          },ctrl.signal);
+          ctrl.signal.throwIfAborted()
           if(job!==jobs.eval)return;
           if (state.sunoEvalUrl) {
             try { URL.revokeObjectURL(state.sunoEvalUrl); } catch {}
@@ -628,15 +650,22 @@ ${subjLines}
           state.sunoEvalMeta = sunoMeta;
           state.sunoEvalUrl = URL.createObjectURL(file);
           state.sunoEvalReport = compareOriginalVsSunoDsp(
-            state.lastResult === DEMO_RESULT ? null : state.localMeta,
-            state.lastResult,
+            draft||state.lastResult === DEMO_RESULT ? null : state.localMeta,
+            ref,
             sunoMeta,
             file.name
           );
 
+          const t=ref.track_overview||{}
+          const goal54=[t.estimated_bpm?t.estimated_bpm+' BPM':'',t.time_signature,t.estimated_key,draft?.voice].filter(Boolean).join(' · ')
+          Object.assign(state.sunoEvalReport,{ref54,goal54,
+            peak:Math.max(0,Math.floor(sunoMeta.durationSec*sunoMeta.climaxPosRatio)-3),
+            defaultStyles:draft?.styles||ref.suno_export?.style_long,defaultExclude:draft?draft.exclude:ref.suno_export?.exclude_styles,
+            tempoConfidence:sunoMeta.tempoConfidence,keyConfidence:sunoMeta.keyConfidence})
           if (!Array.isArray(state.sunoEvalHistory)) state.sunoEvalHistory = [];
           state.sunoEvalHistory.push({
-            round: state.sunoEvalHistory.length + 1,
+            round:(state.sunoEvalHistory.at(-1)?.round||0)+1,
+            snapshot:take54(),reference:ref54,key:ref54+goal54+state.sunoEvalReport.weight,
             fileName: file.name,
             overallScore: state.sunoEvalReport.overallScore,
             grade: state.sunoEvalReport.grade
@@ -649,13 +678,14 @@ ${subjLines}
           if (wrap) {
             wrap.outerHTML = renderBenchmarkLabHtml();
           }
-          showToast(`8 維度回測完成（R${state.sunoEvalHistory.length}）！綜合還原分數 ${state.sunoEvalReport.overallScore} / 100`);
+          showToast(`8 維度回測完成（R${state.sunoEvalHistory.at(-1).round}） · ${state.sunoEvalReport.grade}`);
         } catch (err) {
           ctx.close().catch(() => {});
           if(job!==jobs.eval)return;
+          if(ctrl.signal.aborted){if(statusEl)statusEl.textContent='已取消回測';return}
           if (statusEl) statusEl.textContent = `Suno 音檔解碼失敗：${err?.message || err}`;
           showToast("Suno 音檔解析失敗，請確認格式為標準 MP3 / WAV / M4A");
-        }
+        }finally{if(ctrl===state.evalAbort54){cancel.disabled=true;state.evalAbort54=null}}
       }
       function ensureSunoPackText() {
         if (!state.lastResult) {
