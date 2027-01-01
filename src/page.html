@@ -79,9 +79,9 @@
     </nav>
 
     <!-- 1. API Key 層級與設定 -->
-<nav id="quickTabs" class="reviewRow" aria-label="工作區"><button data-view="input">音軌分析</button><button data-view="overview">分析總覽</button><button data-view="suno">Suno 提示詞</button><button data-view="deevid">原曲編曲與配樂</button><button id="create5">AI 智慧創作中心</button><button id="simpleView" aria-expanded="false">分析設定</button></nav>
+<nav id="quickTabs" class="reviewRow" aria-label="工作區"><button data-view="input">音軌分析</button><button data-view="overview">分析總覽</button><button data-view="suno">Suno 提示詞</button><button data-view="deevid">原曲編曲與配樂</button><button id="create5">AI 智慧創作中心</button><button id="simpleView" aria-controls="tierDialog" aria-haspopup="dialog" aria-expanded="false">分析設定</button></nav>
 
-    <section hidden id="stepCard1" class="card role-tier" data-tier-style="no_key">
+    <section id="stepCard1" class="card role-tier" data-tier-style="no_key">
       <div class="card-title">
         <span class="step-heading"><span class="step-pill">1</span><span>Gemini API Key 層級與分析依據</span></span>
         <div class="card-title-actions">
@@ -779,7 +779,7 @@
           <div class="manual-box ok">
             <strong>簡易模式 · 選檔、試聽與匯出</strong>
             <ol>
-              <li>將音檔拖到唱片區或按選擇音檔。預設為本機離線分析，切換 API 層級請按「分析設定」。</li>
+              <li>將音檔拖到唱片區或按選擇音檔。預設為本機離線分析，可在導覽列下方直接切換 API 層級，按「分析設定」可開啟同步的設定視窗。</li>
               <li>點波形跳轉，拖曳波形建立 A–B 選區，再按循環選區。用 ＋ 和 − 縮放，播放列可變速與跳轉。聚焦波形後可按左右鍵移動五秒。</li>
               <li>按「分析總覽」核對結果，或從「Suno 提示詞」、「原曲編曲與配樂」切換工作區。只有分析報告的範例不含音訊，無法播放。</li>
             </ol>

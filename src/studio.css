@@ -170,3 +170,8 @@ body #quickTabs button{flex:none;white-space:nowrap;padding-inline:10px}
 .analysisFold[open]{padding-bottom:12px}
 .analysisFold .table-wrap{overflow-x:auto}
 .analysisFold[hidden]{display:none}
+#tierDialog{width:min(1040px,96vw);max-height:90dvh;padding:12px;background:var(--bg-card);color:var(--text-primary);border:1px solid var(--border);border-radius:18px}
+#tierDialog::backdrop{background:#10283299}
+#tierDialog>button{display:block;margin:0 0 10px auto;position:sticky;top:0;z-index:2}
+#tierDialog .card{padding:12px;box-shadow:none}
+#composer{scroll-margin-top:80px}

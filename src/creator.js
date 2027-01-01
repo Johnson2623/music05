@@ -4,7 +4,7 @@ const extra5={playing:'演奏手法',drums:'鼓組律動',bass:'Bass 低音線�
 const box=document.createElement('section')
 box.id='composer'
 box.hidden=true
-$('quickTabs').after(box)
+$('stepCard2').after(box)
 box.innerHTML=`
 <header><div><small>STUDIO 05　/　CREATE</small><h2>AI 智慧創作中心</h2></div><div><button id="guide5">創作教學</button> <button id="close5">收合 ↑</button></div></header>
 <div class="ref5"><b>原曲分析 · 唯讀</b>　<span id="ref5"></span> <button id="take5">帶入速度與調性</button></div>

@@ -17,12 +17,67 @@ export function installStudio(){
   input.querySelector('#studioHead').after($('dropZone'),status,deck,$('statusBox'),$('errorBox'),launch);
   input.append(shelf);
   $('fileMetaBox').before($('reviewBox'),$('calibration'));
-  $('simpleView').onclick=()=>{
-    const card=$('stepCard1');
-    card.hidden=!card.hidden;
-    $('simpleView').setAttribute('aria-expanded',!card.hidden);
-    if(!card.hidden)card.scrollIntoView({block:'start'});
-  };
+  const settings=document.createElement('dialog')
+  settings.id='tierDialog'
+  settings.setAttribute('aria-label','分析設定')
+  settings.innerHTML='<button class="sm" type="button" autofocus>關閉設定 ✕</button>'
+  document.body.append(settings)
+  const source=$('stepCard1'), opener=$('simpleView')
+  settings.firstChild.onclick=()=>settings.close()
+  settings.onclose=()=>{
+    settings.querySelector('section')?.remove()
+    opener.setAttribute('aria-expanded','false')
+  }
+  opener.onclick=()=>{
+    const copy=source.cloneNode(true)
+    const originals=[...source.querySelectorAll('input,select,button')]
+    const controls=[...copy.querySelectorAll('input,select,button')]
+    for(const el of [copy,...copy.querySelectorAll('[id]')])el.id='mirror-'+el.id
+    for(const el of copy.querySelectorAll('[for]'))el.htmlFor='mirror-'+el.htmlFor
+    const sync=()=>{
+      copy.dataset.tierStyle=source.dataset.tierStyle
+      for(const id of ['privacyBanner','modelHint','paidUnlockNote','modelSelect']){
+        const from=$(id),to=$('mirror-'+id)
+        if(to.innerHTML!==from.innerHTML)to.innerHTML=from.innerHTML
+      }
+      for(const el of source.querySelectorAll('[id],.tier-option')){
+        const target=el.id?$('mirror-'+el.id):copy.querySelector('[data-tier="'+el.dataset.tier+'"]')
+        if(target)target.className=el.className
+      }
+      controls.forEach((el,i)=>{
+        const ref=originals[i]
+        el.disabled=ref.disabled
+        if(el.type==='radio'||el.type==='checkbox')el.checked=ref.checked
+        else if(el.tagName!=='BUTTON'&&el.value!==ref.value)el.value=ref.value
+      })
+    }
+    controls.forEach((el,i)=>{
+      const ref=originals[i]
+      if(el.type==='radio')el.name='mirrorTier'
+      if(ref===els.apiKeyInput)el.type='password'
+      if(ref===els.toggleKeyBtn){
+        el.textContent='顯示'
+        el.onclick=()=>{
+          const key=$('mirror-apiKeyInput')
+          key.type=key.type==='password'?'text':'password'
+          el.textContent=key.type==='password'?'顯示':'隱藏'
+        }
+      }else if(el.tagName==='BUTTON')el.onclick=()=>{ref.click();sync()}
+      else {
+        const event=ref===els.apiKeyInput?'input':'change'
+        el.addEventListener(event,()=>{
+          if(el.type==='radio'||el.type==='checkbox')ref.checked=el.checked
+          else ref.value=el.value
+          ref.dispatchEvent(new Event(event,{bubbles:true}))
+          sync()
+        })
+      }
+    })
+    settings.append(copy)
+    sync()
+    settings.showModal()
+    opener.setAttribute('aria-expanded','true')
+  }
   function mode(pro,persist=true){
     document.body.classList.toggle('basic',!pro);
     $('basicMode').setAttribute('aria-pressed',!pro);
