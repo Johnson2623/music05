@@ -5,7 +5,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta id="themeColorMeta" name="theme-color" content="#F5EFE4" />
-  <title>聲譜 5.4.1 · Pro 原曲音樂特徵與 Suno 智慧創作</title>
+  <title>聲譜 5.4.2 · Pro 原曲音樂特徵與 Suno 智慧創作</title>
   <script>
     (function () {
       try {
@@ -26,7 +26,7 @@
   <div class="container">
     <header>
       <div class="header-left">
-        <h1><svg width="43" height="43" viewBox="0 0 44 44" aria-hidden="true"><rect width="44" height="44" rx="13" fill="#163b40"/><path stroke="#9fe1c6" stroke-width="3" stroke-linecap="round" d="M10 20v5m6-11v17m6-23v28m6-20v12m6-9v6"/></svg>聲譜 <small>STUDIO 5.4.1</small></h1>
+        <h1><svg width="43" height="43" viewBox="0 0 44 44" aria-hidden="true"><rect width="44" height="44" rx="13" fill="#163b40"/><path stroke="#9fe1c6" stroke-width="3" stroke-linecap="round" d="M10 20v5m6-11v17m6-23v28m6-20v12m6-9v6"/></svg>聲譜 <small>STUDIO 5.4.2</small></h1>
       </div>
       <div class="header-right">
         <div class="header-top-controls">
@@ -80,6 +80,7 @@
 
     <!-- 1. API Key 層級與設定 -->
 <nav id="quickTabs" class="reviewRow" aria-label="工作區"><button data-view="input">音軌分析</button><button data-view="overview">分析總覽</button><button data-view="suno">Suno 提示詞</button><button data-view="deevid">原曲編曲與配樂</button><button id="create5">AI 智慧創作中心</button><button id="simpleView" aria-controls="tierDialog" aria-haspopup="dialog" aria-expanded="false">分析設定</button></nav>
+<section id="demo56" aria-label="Suno 原曲編曲示範"></section>
 
     <section id="stepCard1" class="card role-tier" data-tier-style="no_key">
       <div class="card-title">
@@ -775,7 +776,7 @@
     <div class="manual-dialog">
       <div class="manual-head">
         <div class="manual-head-left">
-          <h2 id="manualModalTitle">聲譜 Studio 5.4.1 · 操作手冊</h2>
+          <h2 id="manualModalTitle">聲譜 Studio 5.4.2 · 操作手冊</h2>
           <span class="hint">Suno 智慧創作與資料一致性升級</span>
         </div>
         <div class="manual-head-actions">
@@ -798,8 +799,16 @@
       <div id="manualBody" class="manual-body">
         <!-- 第 1 章：快速上手 -->
         <section class="manual-sec" data-manual-sec="start">
-          <h3>一、聲譜 Studio 5.4.1 快速上手</h3>
-          <div class="manual-box suno"><strong>V5.4.1　Pro 原曲音樂特徵與 Suno 智慧創作</strong>
+          <h3>一、聲譜 Studio 5.4.2 快速上手</h3>
+          <div class="manual-box suno"><strong>首頁 DEMO　從原曲分析到 Suno 編曲</strong>
+          <p>按「開啟 DEMO」，先從虛構的當代敬拜案例《蘆葦岸的晨禱》開始。也可選其他十份範例或已載入的工作區報告。示範不更動原曲或草稿，無須 API Key。</p>
+          <ol>
+          <li>在「原曲分析」按不同段落，對照能量、樂器進出與編曲標籤。下載示範 JSON 可保留這份特徵摘要。這些範例不附錄音。</li>
+          <li>在「AI 指令」切換 ChatGPT 或 Gemini。按複製或下載 TXT，若要取得實際回覆，再把指令貼到對應服務。傳送前請自行核對分析資料。</li>
+          <li>「Suno 四欄」可直接試用本機範例，也能貼回該平台提供的 JSON 或單行 Styles。按「套用回覆」後，先試 B 版，再比較 A、C。將各欄分別貼至 Suno。結構標籤可配合自有歌詞。文字核對只計算欄位內容與段落順序，無法證明聲音相似度。</li>
+          <li>在「成品對照」載入成品 B，在本機量測並與報告比較。選填的參考音訊 A 僅供切換試聽。切換來源會卸載試聽檔案。貼回內容只在本頁暫存，重整前請另存。</li>
+          </ol></div>
+          <div class="manual-box suno"><strong>V5.4.2　Pro 原曲音樂特徵與 Suno 智慧創作</strong>
           <p>第一次使用可先載入內建範例，在「Suno 提示詞」調整風格。範例報告不含音訊，無法試聽。只想試做一段 30 秒配樂，可直接前往第 7 章。</p></div>
           <ol>
             <li>在「音軌分析」選檔，等候本機分析完成。開啟「分析總覽」核對節奏、調性、段落與響度。需要變更模型或範圍時，進入「分析設定」。</li>

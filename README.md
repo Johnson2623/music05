@@ -1,3 +1,7 @@
+# 聲譜 Studio 5.4.2 · 原曲編曲互動 DEMO
+
+解壓後開啟 index.html，點選首頁「開啟 DEMO」。11 份文字案例均可離線練習，也可選用工作區報告。依序核對段落、複製 ChatGPT 或 Gemini 指令、貼回實際回覆並取得 Suno 四欄，最後用自己的成品音檔比對。預設輸出來自本機規則，沒有預錄 Suno 作品。詳見 manual.html 第一章。
+
 # 聲譜 Studio 5.4.1 · Pro 原曲音樂特徵與 Suno 智慧創作
 
 解壓縮後用 Chrome 或 Edge 開啟 index.html。離線即可查看既有報告。使用付費分析會把選定音訊送至 Gemini，請先核對檔案、範圍和費用。

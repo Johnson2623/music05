@@ -142,12 +142,16 @@ export function prepare55(d){
   const keys='style_long exclude_styles'
   d.pro_suggestions55=fields(s,keys,d.analysis51?.proDetailVersion===1?list(d.analysis51.observed?.suno_export):null)
  }
+ Object.assign(s,referenceFields56(r,d.pro_suggestions55.exclude_styles))
+}
+// Shared by the isolated walkthrough and production exports.
+export function referenceFields56(r,exclude){
  const long=style55(r)
  const tags=r.sections.map(cue)
  if(tags.length&&!r.coverage.excerpt&&!/^\[End\b/i.test(tags.at(-1)))tags.push('[End]')
- const blocked=String(d.pro_suggestions55.exclude_styles||'').split(/[,，;\n]/).map(x=>x.trim()).filter(x=>x&&!conflict54(long,x))
+ const blocked=String(exclude||'').split(/[,，;\n]/).map(x=>x.trim()).filter(x=>x&&!conflict54(long,x))
  if(r.track.instrumental&&!blocked.some(x=>/vocals?/i.test(x)))blocked.unshift('vocals')
- Object.assign(s,{style_short:style55(r,200),style_long:long,metatag_template:tags.join('\n'),exclude_styles:[...new Set(blocked)].join(', ')})
+ return {style_short:style55(r,200),style_long:long,metatag_template:tags.join('\n'),exclude_styles:[...new Set(blocked)].join(', ')}
 }
 
 // Deliberately omit telemetry, raw analysis notes, source text and the chord/event arrays.

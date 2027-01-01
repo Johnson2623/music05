@@ -1,3 +1,7 @@
+# Studio 5.4.2 驗證
+
+執行 npm run build 後，以 python3 demo56_test.py 驗證 11 份範例、兩平台指令、貼回與復原、目前報告、三種視窗寬度及主工作區資料隔離。另以同一份上傳的 M4A 分別載入 A、B 驗證本機量測、切換和停止播放。沒有真實 Suno 成品相似度測試。
+
 # Studio 5.4.1 驗證
 
 執行 `npm run build`，再執行 `node pro55_test.mjs` 與 `python3 pro55_test.py`。環境需求見下方 5.4 測試說明。

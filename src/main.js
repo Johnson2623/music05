@@ -1,3 +1,4 @@
+import {installDemo56} from "./demo56.js"
 import {installCalibration} from './calibration.js';
 import {installStudio} from './studio.js';
 import {initialize,storage} from './database.js';
@@ -223,7 +224,7 @@ async function start(){
       loadState();
       syncTierUI();
       bindEvents();
-      installControls();installStudio();
+      installControls();installStudio();installDemo56();
       syncExpandPageBar();
 
       /* ========================

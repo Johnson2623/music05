@@ -13,7 +13,7 @@ const tabs={quick:'快速輸出',style:'風格編輯',lyrics:'歌詞配樂',ai:'
 const btn=(k,t,cls='')=>'<button type="button" class="'+cls+'" id="w53'+k+'">'+t+'</button>'
 const field=(k,t)=>'<label>'+t+'<input id="w53'+k+'"></label>'
 const options=a=>a.map(x=>'<option>'+x+'</option>').join('')
-root.innerHTML=`<div class="head54"><div><small>聲譜 STUDIO　/　5.4.1</small><h3>Suno 智慧創作</h3></div><div id="badge54" role="status"></div></div>
+root.innerHTML=`<div class="head54"><div><small>聲譜 STUDIO　/　5.4.2</small><h3>Suno 智慧創作</h3></div><div id="badge54" role="status"></div></div>
 <nav id="nav54" aria-label="Suno 工具">${Object.entries(tabs).map(([k,t])=>'<button type="button" data-sub54="'+k+'">'+t+'</button>').join('')}</nav>
 <div class="bar5" id="shared54">
 <label>草稿 <select id="w53slot">${options(['A','B','C'])}</select></label>${btn('draft','讀取草稿')+btn('source','讀取原曲')+btn('mixIn','混合原曲樂器')+btn('save','存回所選草稿','primary')+btn('undo','復原上次操作')+btn('backup','下載專案')}
