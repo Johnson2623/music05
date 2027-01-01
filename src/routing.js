@@ -1,3 +1,4 @@
+import {plan,modes} from './plan51.js';
 import { INLINE_SAFE_LIMIT_BYTES, AUDIO_TOKENS_PER_SEC, API_TIER_OPTIONS } from './config.js';
 import { $, els, state, apiResultCache, remoteFileCache, REMOTE_FILE_TTL_MS } from './state.js';
 import { escapeHtml, fmtMMSS, fmtMB } from './utils.js';
@@ -11,7 +12,7 @@ function getApiCacheKey() {
         const slicePart = state.scope === "sliced_highlight_segment"
           ? `${state.sliceStart}-${state.sliceEnd}-${state.localTrim ? 1 : 0}`
           : "";
-        return `${state.fileFingerprint}|${state.tier}|${state.modelId}|${state.scope}|${slicePart}|v2|${state.paidFastPrep}|${notes}`;
+        return `${state.fileFingerprint}|${state.tier}|${state.modelId}|${state.scope}|${slicePart}|5.3|${$("goal53").selectedIndex}|${$("judge53").selectedIndex}|${$("mode51").value}|${$("cap51").value}|${$("model51").value}|${$("backup51").value}|${state.paidFastPrep}|${notes}`;
       }
 
       function getEffectiveDurationSec() {
@@ -115,6 +116,23 @@ function getApiCacheKey() {
       }
 
       function updateTokenShield() {
+        const paid51=state.tier==='paid_key',ui=$('options51')
+        ui.hidden=state.tier==='no_key'
+        if(!ui.hidden){
+          const mode=$('mode51'),cap=$('cap51')
+          if(ui.dataset.tier!==state.tier){
+            ui.dataset.tier=state.tier
+            mode.replaceChildren(...modes[+paid51].map((name,i)=>new Option(name,String(i))))
+            mode.value='1';cap.value='';cap.max=paid51?32768:16384
+            $('backup51').replaceChildren(new Option('關閉',''),...API_TIER_OPTIONS[state.tier].allowedModels.map(x=>new Option(x.id,x.id)))
+            for(const k of ['model51','in51','out51'])$(k).value=''
+            ui.oninput=updateTokenShield
+          }
+          const dur=getEffectiveDurationSec(),p=plan(paid51,+mode.value,dur,cap.value)
+          const batches=paid51&&p.mode===2&&state.scope==='full_track'&&dur>900?Math.ceil(dur/360):1
+          const price=$('in51').value&&$('out51').value&&dur?' · 依輸出上限粗估 US$'+(((state.scope==='sliced_highlight_segment'&&!state.localTrim?state.localMeta?.durationSec||dur:dur)*AUDIO_TOKENS_PER_SEC*$('in51').value+batches*(1300*$('in51').value+p.cap*$('out51').value))/1e6).toFixed(4):''
+          $('summary51').textContent=p.name+' · 每次上限 '+p.cap+' tokens · 每次最多 '+p.limit+' 段 · 預計 '+batches+' 次請求（不含重試）'+price+(p.mode===2?' · 獨立聽辨後比對':' · 參考本機候選')
+        }
         if (!els.tokenShieldBox) return;
         if (state.tier === "no_key" || !state.file) {
           els.tokenShieldBox.classList.add("hidden");
@@ -128,7 +146,7 @@ function getApiCacheKey() {
         const montagePlan = state.localMeta ? planSmartSsmMontage(state.localMeta, 90) : null;
         const activeThink = getActiveThinkingBudget(state.tier, state.modelId) || 512;
 
-        const audioTok = Math.round(effDur * AUDIO_TOKENS_PER_SEC);
+        const audioTok = Math.round((state.scope==='sliced_highlight_segment'&&!state.localTrim?fullDur:effDur) * AUDIO_TOKENS_PER_SEC);
         const textSchemaTok = isFree ? 780 : 1080;
         const estOutTok = isFree ? 1750 : 2300;
         const thinkTok = Math.min(activeThink, isFree ? 512 : 1024);
@@ -148,34 +166,26 @@ function getApiCacheKey() {
         if (complexity) {
           if (complexity.level === "simple" && ["gemini-4-carbon", "gemini-4-neon", "gemini-3.1-pro-preview"].includes(state.modelId)) {
             routeSuggestModel = "gemini-4-hydrogen";
-            routeSuggestBtnLabel = "一鍵切回 gemini-4-hydrogen（省 ~60% 費用，同級品質）";
+            routeSuggestBtnLabel = "一鍵切回 gemini-4-hydrogen";
           } else if (complexity.level === "complex" && ["gemini-3.5-flash-lite", "gemini-3.8-flash"].includes(state.modelId)) {
             routeSuggestModel = "gemini-4-carbon";
-            routeSuggestBtnLabel = "一鍵升級 gemini-4-carbon（精準拆解轉調／複雜和聲）";
+            routeSuggestBtnLabel = "一鍵升級 gemini-4-carbon";
           }
         }
 
         els.tokenShieldBox.className = `token-shield${hasCache ? " is-cache" : (shouldSuggestMontage || routeSuggestModel) ? " is-warn" : ""}`;
         els.tokenShieldBox.classList.remove("hidden");
 
-        const titleBadge = hasCache
-          ? `<span class="badge ok">⚡ 命中本機指紋快取（0 Token${isFree ? " · 免冷卻" : ""}）</span>`
-          : isFree
-          ? `<span class="badge ok">免費層 0 增 Token 強化已啟用${savedPct >= 10 ? ` · 預估省 ~${savedPct}%` : ""}</span>`
-          : `<span class="badge ok">付費層 Pro 串流 0 增 Token 強化${savedPct >= 10 ? ` · 較舊版省 ~${savedPct}%` : ""}</span>`;
-
+        const titleBadge=hasCache?'<span class="badge ok">命中本機快取</span>':'';
         const scopeDetail = state.scope === "smart_ssm_montage" && montagePlan?.needed
           ? `SSM 智慧拼貼：抽取 ${montagePlan.segments.length} 個不重複代表段（${fmtMMSS(montagePlan.totalMontageSec)} / 原曲 ${fmtMMSS(fullDur)}，音訊省 ${montagePlan.savedPct}%）`
           : state.scope === "sliced_highlight_segment"
-          ? `手動切片：${fmtMMSS(state.sliceStart)}–${fmtMMSS(state.sliceEnd)}（${effDur} 秒）`
+          ? `${state.localTrim?"手動切片":"全檔送出，指定區間"}：${fmtMMSS(state.sliceStart)}–${fmtMMSS(state.sliceEnd)}（${effDur} 秒）`
           : fullDur
           ? `全曲上傳：${fmtMMSS(fullDur)}（${fullDur} 秒${isPaid && state.paidFastPrep ? "｜含頭尾靜音裁切" : ""}）`
           : "等待本機解碼計算時長...";
 
-        const optLine = isFree
-          ? `v40 抗截斷壓縮 Schema（省 ~40% 輸出）＋ 思考 LOW→${activeThink} ＋ 16K 安全上限 ＋ SSE 串流＋迴圈熔斷＋0 Token 救援`
-          : `v40 Pro 抗截斷 Schema（Suno 優先＋管線音樂架構＋逐段和弦差分）＋ 思考 LOW→${activeThink} ＋ 32K 安全上限 ＋ SSE 串流＋迴圈熔斷＋救援`;
-
+        const optLine='V5.3 · 估算僅供參考，實耗依回傳用量';
         const complexityLine = complexity
           ? `<div><strong>曲目複雜度路由：</strong>${escapeHtml(complexity.labelZh)}（${escapeHtml(complexity.reasons.join("、"))}）→ 建議 <code>${escapeHtml(complexity.recommendedModelId)}</code>${remoteCount ? `｜已暫留 ${remoteCount} 筆 Files API 連結可重用` : ""}</div>`
           : (remoteCount ? `<div><strong>Files API 雲端暫留：</strong>目前暫留 ${remoteCount} 筆音檔連結（30 分鐘內換模型或改備註免重傳）</div>` : "");
@@ -222,24 +232,9 @@ function getApiCacheKey() {
         const m = tierObj.allowedModels.find((x) => x.id === state.modelId) || tierObj.allowedModels[0];
         if (!m) return;
 
-        let estText = "";
-        const tb = getActiveThinkingBudget(state.tier, m.id);
-        if (state.tier === "paid_key" && state.localMeta?.durationSec) {
-          const dur = getEffectiveDurationSec();
-          const estIn = Math.round(dur * AUDIO_TOKENS_PER_SEC + 1080);
-          const estOut = 2300 + Math.min(tb || 1024, 1024);
-          const usd = (estIn / 1e6) * m.inPrice + (estOut / 1e6) * m.outPrice;
-          estText = `｜思考 LOW→${tb} · 上限 32K（只計實耗）· 約 ${estIn.toLocaleString()} 輸入 + ${estOut.toLocaleString()} 輸出/思考，粗估 $${usd.toFixed(4)} USD（v40 抗截斷串流）。`;
-        } else if (state.tier === "paid_key") {
-          estText = `｜v40 抗截斷 Pro Schema ＋ 思考 LOW→${tb} ＋ 上限 32K（只計實耗）＋ SSE 串流與迴圈熔斷。`;
-        } else if (state.tier === "free_key") {
-          estText = `｜v40 抗截斷瘦身 Schema ＋ 思考 LOW→${tb || 512} ＋ 上限 16K（只計實耗）＋ SSE 串流與 0 Token 救援；冷卻 ${tierObj.minCooldownMs / 1000} 秒。`;
-        }
-        els.modelHint.textContent = `${m.note}${estText}`;
-        els.paidUnlockNote.textContent = tierObj.unlocksPaidFeatures
-          ? "已解鎖付費旗艦模型＋Pro 錄音室深度欄位（逐段和弦／樂器差分／唱腔細節／母帶殘響）＋SSE 串流與 Implicit Caching 前綴鎖定。"
-          : "免費層未解鎖 gemini-4-carbon、gemini-4-neon、gemini-3.1-pro-preview、gemini-3.8-flash 與 lyria-4。";
-        updateTokenShield();
+        els.modelHint.textContent='請確認模型支援音訊與結構化回傳。可於智慧分析區指定專案可用的模型 ID。'
+        els.paidUnlockNote.textContent='實際可用模型、配額及費率依 Google 專案而定。'
+        updateTokenShield()
       }
 
       function updateRouteBadge() {

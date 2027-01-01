@@ -1,3 +1,29 @@
+# 聲譜 Studio 5.3 · AI 音樂分析與 Suno 智慧提示詞引擎
+
+開啟 index.html 即可使用，操作手冊為 manual.html。建置請執行 npm ci 和 npm run build。
+新增六種分析目的、分段加權、逐項信心、免 Key 本機續接、精簡摘要、Suno 四欄編輯、A/B/C 草稿交換、逐字檢查及 Extend 建議。進度與草稿存在目前瀏覽器來源，移動或改名 HTML 前請先備份。
+測試使用 node test53.mjs 和 Python Playwright 搭配 Chromium 執行 studio53_test.py、web52_test.py、gemini_test.py、creator_test.py、transfer_test.py、manual_test.py、regression.py。Gemini 回覆為模擬資料。
+
+## 先前版本
+
+# 聲譜 Studio 5.2 · 免 Key 智慧分析中心
+
+開啟 index.html，選擇免 Key 並載入音訊。進入免 Key 智慧分析中心，選擇分析模式與平台。切片請先製作 WAV，再複製指令到支援音訊的網站。貼回 JSON 後檢查、比對、融合。創作偏好另存至指定草稿。完整說明見 manual.html。
+
+建置執行 npm ci 與 npm run build。安裝 Python Playwright 和 Chromium 後可執行 python3 web52_test.py。
+
+# 聲譜 Studio 5.1 · Gemini 智慧分析引擎
+
+開啟 index.html，操作手冊在 manual.html。選擇 Key 層級並確認專案支援的模型。指定模型 ID 僅用於音訊分析，不變更創作中心的模型。付費前請確認 Google 專案及實際價格。
+
+免費版有極省、標準、精準三種模式，付費版有經濟、專業、錄音室。極省與經濟限制細節，精準與錄音室不會預先附加本機候選。一般請求及串流共用生成規格、備援和重試上限。預算是每次請求的輸出上限，並非整個專案的帳單上限。重試、補分析及多段請求可能各自計費。
+
+錄音室模式全曲超過 900 秒時，每 360 秒獨立送出一次。分段時需要瀏覽器能完整解碼原檔，記憶體需求可能很高。若分段中斷，不會交付未完成的整曲結果。段落依原曲時間合併，BPM、調性及曲風按候選出現次數決定，其他編曲描述以首段為主。完整音訊送出範圍不代表每秒均已成功辨識。
+
+補分析針對缺失的頂層區塊，不逐一補寫每個空白欄位。相同音訊範圍需再次送出。僅限同一頁面最近八筆快取中的相同設定。付費重試每次另行確認。費用試算採手動輸入費率，未回報的用量不視為免費。
+
+驗證可執行 node plan51_test.mjs 與 python gemini_test.py。後者使用 Playwright、Chromium 與模擬 HTTP 回應，不需要 API Key。尚未驗證線上模型、伺服器規格相容性、實際費用或辨識準確率。下方保留既有模組的說明。
+
 # 聲譜 Studio 5.0
 
 在 Chrome 開啟 index.html，點「創作中心」。原曲報告為唯讀，可自行選擇帶入速度及調性。A、B、C 各有一份草稿，切換歌曲也會保留，使用相同瀏覽器與網址才能續編。匯出三版 JSON 可備份文字，不含音影片與 API 金鑰。

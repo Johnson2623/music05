@@ -87,9 +87,7 @@ import { beatsPerBar } from './review.js';
         const genreScores=rawMeta.manualTempo?scores(rawMeta):(rawMeta.windowScores||scores(rawMeta));
         const analysis=evaluateTrack(rawMeta,genreScores);
         if(!m.manualTempo&&!m.manualKey&&!m.manualMeter&&!m.genreOverride)setCandidate(analysis);
-        const pickedGenre = !m.genreOverride && state.offGenre !== "auto"
-          ? state.offGenre
-          : m.genreOverride || analysis.input.base.genre;
+        const pickedGenre = m.genreOverride || analysis.input.base.genre;
 
         const genreProfiles = {
           ballad: { en: "Emotional Pop Ballad", blends: ["Intimate Acoustic", "Cinematic Slow Build"], era: "timeless warm modern ballad production", excl: "trap hi-hats, heavy metal distortion, aggressive EDM drop, harsh auto-tune" },
@@ -101,7 +99,7 @@ import { beatsPerBar } from './review.js';
           pop: { en: "Contemporary Mid-Tempo Pop", blends: ["Melodic Groove", "Polished Modern Mix"], era: "clean contemporary stereo pop production", excl: "extreme noise metal, muddy clipping, harsh dissonant static" }
         };
         genreProfiles.worship={...genreProfiles.pop,en:"Contemporary Worship",blends:["Worship Pop","Live Band"]};
-        const uncertainGenre=!m.genreOverride && state.offGenre==="auto" &&
+        const uncertainGenre=!m.genreOverride &&
           (analysis.ranked[0][1]-analysis.ranked[1][1]<2 || rawMeta.genreAgreement<0.67);
         const gp = uncertainGenre ? {en:"Mixed style",blends:[],era:"unspecified",excl:"clipping, unwanted distortion"} : genreProfiles[pickedGenre] || genreProfiles.pop;
 
@@ -114,7 +112,7 @@ import { beatsPerBar } from './review.js';
           ja: { code: "ja (日語／使用者指定)", tag: "Japanese J-Pop style" },
           instrumental: { code: "Instrumental (純樂器／使用者指定)", tag: "Instrumental, no vocals" }
         };
-        const isAutoInstrumental = state.offLang === "instrumental" || state.offVocal === "instrumental" || (state.offVocal === "auto" && vocalMir.autoVocalType === "instrumental_or_blended");
+        const isAutoInstrumental = (vocalMir.autoVocalType === "instrumental_or_blended");
         const autoVocDesc = vocalMir.autoVocalDescEn + (vocalMir.vibratoRateHz ? `, gentle ${vocalMir.vibratoRateHz} Hz vibrato` : "");
         const vocMap = {
           auto: autoVocDesc,
@@ -126,8 +124,8 @@ import { beatsPerBar } from './review.js';
           rap: "Tight rhythmic spoken-cadence rap flow with punchy vocal clarity",
           instrumental: "No lead vocal, purely instrumental arrangement"
         };
-        const langInfo = langMap[state.offLang] || langMap.auto;
-        const vocalStyle = isAutoInstrumental ? vocMap.instrumental : (vocMap[state.offVocal] || vocMap.auto);
+        const langInfo = langMap.auto;
+        const vocalStyle = isAutoInstrumental ? vocMap.instrumental : vocMap.auto;
         const primaryGenreLabel = (langInfo.tag && !isAutoInstrumental) ? `${langInfo.tag} ${gp.en}` : gp.en;
 
         const dynLabel = m.crestFactorDb >= 12 ? "open wide natural dynamics" : (m.crestFactorDb >= 8.5 ? "balanced polished studio dynamics" : "dense modern compressed loudness");
@@ -300,7 +298,7 @@ import { beatsPerBar } from './review.js';
             audio_scope_strategy: "local_metadata_only",
             data_training_policy: "local_only_no_api_upload",
             paid_features_unlocked: false,
-            tier_recommendation_zh: `已完成本機 MIR DSP v4 深度聲學分析（${m.usedWorker ? "背景 Web Worker" : "主執行緒"}耗時 ${(m.elapsedMs / 1000).toFixed(2)} 秒，零 API 費用），涵蓋 HPSS 分離、Viterbi 和弦、YIN 音域樂句、16 格微律動、樂器家族指紋與 SSM 重複結構。可點步驟 2「免 Key 網頁版 AI 分析／離線微調」微調偏好或交給網頁版 AI 補完歌詞語意。`
+            tier_recommendation_zh: `已完成本機 MIR DSP v4 深度聲學分析（${m.usedWorker ? "背景 Web Worker" : "主執行緒"}耗時 ${(m.elapsedMs / 1000).toFixed(2)} 秒，零 API 費用），涵蓋 HPSS 分離、Viterbi 和弦、YIN 音域樂句、16 格微律動、樂器家族指紋與 SSM 重複結構。可點步驟 2「免 Key 智慧分析中心」微調偏好或交給網頁版 AI 補完歌詞語意。`
           },
           track_overview: {
             duration_mmss: fmtMMSS(m.durationSec),

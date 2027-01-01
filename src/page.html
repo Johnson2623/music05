@@ -5,7 +5,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta id="themeColorMeta" name="theme-color" content="#F5EFE4" />
-  <title>聲譜 5.0 · AI 智慧創作中心</title>
+  <title>聲譜 5.3 · AI 音樂分析與 Suno 智慧提示詞引擎</title>
   <script>
     (function () {
       try {
@@ -26,7 +26,7 @@
   <div class="container">
     <header>
       <div class="header-left">
-        <h1><svg width="43" height="43" viewBox="0 0 44 44" aria-hidden="true"><rect width="44" height="44" rx="13" fill="#163b40"/><path stroke="#9fe1c6" stroke-width="3" stroke-linecap="round" d="M10 20v5m6-11v17m6-23v28m6-20v12m6-9v6"/></svg>聲譜 <small>STUDIO 5.0</small></h1>
+        <h1><svg width="43" height="43" viewBox="0 0 44 44" aria-hidden="true"><rect width="44" height="44" rx="13" fill="#163b40"/><path stroke="#9fe1c6" stroke-width="3" stroke-linecap="round" d="M10 20v5m6-11v17m6-23v28m6-20v12m6-9v6"/></svg>聲譜 <small>STUDIO 5.3</small></h1>
       </div>
       <div class="header-right">
         <div class="header-top-controls">
@@ -121,7 +121,7 @@
             <span class="t-title">有 Gemini API 免費 Key</span>
             <span class="tier-tag">留意額度</span>
           </div>
-          <span class="t-desc">瘦身 Schema＋SSM 精華拼貼＋MIR v4 雙引擎融合（省 50%+ Token）</span>
+          <span class="t-desc">極省、標準、精準 · 可選精華拼貼與獨立聽辨</span>
         </label>
         <label class="tier-option" data-tier="paid_key">
           <input type="radio" name="apiTier" value="paid_key" />
@@ -129,7 +129,7 @@
             <span class="t-title">有 Gemini API 付費 Key</span>
             <span class="tier-tag">完整解鎖</span>
           </div>
-          <span class="t-desc">Pro 深度 Schema＋SSE 串流＋動態思考預算＋智慧路由（不增 Token）</span>
+          <span class="t-desc">經濟、專業、錄音室 · 可選深度編曲與分段分析</span>
         </label>
       </div>
 
@@ -226,7 +226,7 @@
           <label for="scopeSelect">音訊處理範圍（audio_scope_strategy）</label>
           <select id="scopeSelect">
             <option value="full_track">全曲分析（full_track）</option>
-            <option value="smart_ssm_montage">SSM 智慧精華拼貼（自動去重複段，省 50–65% Token｜免費層推薦）</option>
+            <option value="smart_ssm_montage">SSM 智慧精華拼貼（擷取代表段落，減少輸入）</option>
             <option value="sliced_highlight_segment">手動指定段落／副歌切片（省 Token）</option>
           </select>
         </div>
@@ -255,14 +255,31 @@
         </div>
       </div>
 
+      <section id="options51" hidden>
+<strong>Gemini 5.3　智慧分析</strong>
+<div class="controls51">
+<label>分析目的<select id="goal53"><option>完整分析</option><option>快速辨識</option><option>Suno 創作</option><option>現成歌詞配樂</option><option>專業編曲</option><option>敬拜讚美</option></select></label>
+<label>候選比對<select id="judge53"><option>依模式決定</option><option>獨立聆聽後比對</option><option>提供本機候選</option></select></label>
+<label>分析模式<select id="mode51"></select></label>
+<label>每次輸出上限（tokens）<input type="number" id="cap51" placeholder="依模式" min="1024" step="1"></label>
+<label>整次分析額外重試上限<select id="retry51"><option>0</option><option>1</option><option selected>2</option><option>3</option></select></label>
+<label>備援模型<select id="backup51"></select></label>
+</div>
+<p id="summary51" class="hint"></p>
+<details><summary>模型與費率設定</summary><div class="controls51">
+<label>指定模型 ID（選填）<input id="model51" placeholder="留空使用上方選單"></label>
+<label>輸入 USD／百萬 tokens<input id="in51" type="number" min="0" step="any"></label>
+<label>輸出 USD／百萬 tokens<input id="out51" type="number" min="0" step="any"></label>
+</div><p class="hint">依你的專案填入模型及費率。選擇層級不會變更 Google 帳戶方案。估價不含折扣、分級費率或未回報用量的請求。</p></details>
+<div id="meter51" role="status"></div></section>
       <div id="tokenShieldBox" class="token-shield hidden" role="status"></div>
 
       <div class="action-row">
         <button id="analyzeBtn" type="button" class="primary">開始分析</button>
-        <button id="openOfflineModalBtn" type="button" class="helper-btn" aria-haspopup="dialog" aria-controls="offlineModal" title="免 API Key：一鍵打包給網頁版 AI 分析、貼回整段回覆，或微調離線偏好">免 Key 網頁版 AI 分析／離線微調</button>
+        <button id="openOfflineModalBtn" type="button" class="helper-btn" aria-haspopup="dialog" aria-controls="offlineModal" title="免 API Key：一鍵打包給網頁版 AI 分析、貼回整段回覆，或微調離線偏好">免 Key 智慧分析中心</button>
         <button id="abortBtn" type="button" class="danger hidden">取消請求</button>
       </div>
-      <p id="noKeyWebAiHint" class="hint hidden" style="margin:6px 0 0;">免 API Key 也可免費深度分析樂曲：點上方「<strong>免 Key 網頁版 AI 分析／離線微調</strong>」，一鍵打包貼給網頁版 Gemini／ChatGPT 再貼回結果。</p>
+      <p id="noKeyWebAiHint" class="hint hidden" style="margin:6px 0 0;">手動使用網頁版 AI：點上方「<strong>免 Key 智慧分析中心</strong>」，一鍵打包貼給網頁版 Gemini／ChatGPT 再貼回結果。</p>
 
       <div id="statusBox" class="status-box hidden">
         <div id="statusText">準備中...</div>
@@ -311,6 +328,7 @@
 
       <div id="tab-overview" class="tab-pane active"></div>
       <div id="tab-suno" class="tab-pane">
+        <section id="work53" class="suno-pack-card"></section>
         <div id="sunoPackCard" class="suno-pack-card">
           <div class="suno-pack-head">
             <h3>一鍵打包：交給 ChatGPT / Gemini 生成 Suno v6 指令包</h3>
@@ -748,7 +766,7 @@
     <div class="manual-dialog">
       <div class="manual-head">
         <div class="manual-head-left">
-          <h2 id="manualModalTitle">聲譜 Studio 5.0 · 操作手冊</h2>
+          <h2 id="manualModalTitle">聲譜 Studio 5.3 · 操作手冊</h2>
           <span class="hint">原曲分析、Suno 創作、影音試配與備份</span>
         </div>
         <div class="manual-head-actions">
@@ -771,8 +789,16 @@
       <div id="manualBody" class="manual-body">
         <!-- 第 1 章：快速上手 -->
         <section class="manual-sec" data-manual-sec="start">
-          <h3>一、聲譜 Studio 5.0 快速上手</h3>
+          <h3>一、聲譜 Studio 5.3 快速上手</h3>
           <div class="manual-box suno"><strong>第一次創作</strong><p>關閉手冊，按「AI 智慧創作中心」，選擇方向並填入主題。挑選演唱方式，核對 Styles 與 Lyrics，最後按「匯出三版 JSON」。第 7 章有 30 秒配樂練習。</p></div>
+          <div class="manual-box ok"><strong>V5.3　AI 音樂分析與 Suno 智慧提示詞引擎</strong>
+<p>在 Gemini 設定選擇目的。快速辨識只要求總覽和情緒。Suno 創作省略歌詞格律。現成歌詞配樂聚焦節奏與句型。專業編曲聚焦樂器與轉場。敬拜讚美增加領唱、會眾呼應、橋段堆疊與升調線索。選「獨立聆聽後比對」可避免預先提供速度與調性。分段候選依片長與信心加權，半倍速互相提供部分支持，仍須試聽核對。</p>
+<p>免 Key 分析請在音訊準備勾選本機保存，再融合各段。下次載入相同檔案後按「續接相同音檔」。進度只保留在此瀏覽器的同一來源，刪除網站資料前請匯出 JSON。清單的勾號表示已有回覆，請另核對各段缺項。</p>
+<p>開啟「Suno 提示詞」，讀取原曲或 A／B／C 草稿，也可混合使用原曲樂器。修改特徵後按「依特徵重建 Styles」，接著按「去重並精簡」。精簡會省略放不下的短語，請核對排除詞後複製。存回草稿會鎖定 Styles，並保留原編曲表。換歌前先存回或複製。下方 AI 指令包使用精簡原曲摘要及專屬素材設定，並未自動套用上方四欄。</p>
+<p>貼入現成歌詞並按「從現成歌詞區帶入」。在「原詞比對、逐行密度與 Extend」確認標籤、字句及時長。檢查會略過方括號標籤和空行。6/8 以附點四分音符為一拍，若以八分音符計請填 6/8 × 6。切點依句長在段落交界估算，實際時長與發音請試聽確認。</p>
+<p>選擇免費或付費 Key，確認專案可用的模型，載入音訊，在分析按鈕上方選擇模式。免費「極省」與付費「經濟」減少欄位。「標準」與「專業」提供完整規格。「精準」與「錄音室」不預先提供本機候選，回傳後再比對。付費錄音室模式處理超過 15 分鐘的全曲時，確認後會分批傳送，每段獨立計費。其他模式長曲可選精華拼貼節省輸入。</p>
+<p>每次輸出上限包含模型可能使用的思考額度。重試上限不含首次及各分段必要請求。備援預設關閉。費率由使用者填入，實際計費依 Google 帳單。精華或切片處理失敗會停止，避免誤送全曲。</p>
+<p>分析總覽顯示原曲送出區間、模型自評和本機候選。自評不是準確率。截斷後請查看缺失項目，維持相同音檔、模式、範圍和備註，按「僅補分析缺失區塊」會重新傳送音訊，只要求缺失的報告區塊。此功能限本頁快取，會另耗額度。純配樂略過歌詞。</p></div>
           <div class="manual-box"><strong>V4 音樂分析</strong>
           <p>本機選取音樂或 MP4 後，按「分析總覽」查看整曲 LUFS、最大瞬時與短時響度、響度範圍、速度及調性交叉檢查。MP4 僅在本機分析音軌。點開和弦時間軸即可按秒數回聽。</p>
           <p>專業模式 → 準確率校準 → 批次分析與標註匯入。可一次選取多首歌，依序在本機處理。只有提供已核對答案時才會寫入標註庫。</p></div>
@@ -793,9 +819,9 @@
         <section class="manual-sec" data-manual-sec="tier">
           <h3>二、步驟 1 &amp; 2：Gemini API Key 三層分流、音檔上傳與切片</h3>
           <ol>
-            <li><strong>沒有 Gemini API Key（青灰｜本機免費）</strong>：所有解碼、FFT 光譜、BPM、24 調性與段落切分皆於瀏覽器離線執行，音檔不會上傳外部；選檔後步驟 2 下方會顯示導引提示，點「<strong>免 Key 網頁版 AI 分析／離線微調</strong>」即可打包貼給網頁版 Gemini／ChatGPT 免費深度分析樂曲。</li>
-            <li><strong>有 Gemini API 免費 Key（琥珀｜0 增 Token 強化模式）</strong>：支援 <code>gemini-4-hydrogen（推薦）</code> 與 <code>gemini-3.5-flash-lite（省額度備援）</code>；內建 <strong>6 大省 Token 與提質強化</strong>：① <strong>免費層極瘦身 Schema</strong>（省 ~2,000 輸出 tokens，固定與衍生欄位由瀏覽器 0 Token 重建）；② <strong>SSM 智慧精華拼貼</strong>（依重複群組自動去重複副歌與頭尾靜音，音訊省 50–65% Token 卻涵蓋全曲不重複段）；③ <strong>DSP4 單行指紋＋分工指令</strong>；④ <strong>思考額度鎖定（<code>thinkingBudget: 512</code>）＋降溫 0.2＋自動相容重試</strong>；⑤ <strong>Gemini＋MIR v4 雙引擎後處理融合</strong>；⑥ <strong>本機指紋快取（重按 0 Token 秒回、免冷卻）與送前 Token 預估護盾</strong>。</li>
-            <li><strong>有 Gemini API 付費 Key（翠綠｜Pro 串流 0 增 Token 強化）</strong>：解鎖 <code>gemini-4-carbon</code>／<code>gemini-4-neon</code>／<code>gemini-3.1-pro-preview</code>／<code>gemini-3.8-flash</code> 完整模型，並內建 <strong>7 大 0 增 Token 升級</strong>：① <strong>Pro 深度瘦身 Schema（等量置換）</strong>，砍除制式與衍生欄位（瀏覽器 0 Token 重建），將省出額度全數轉投資<strong>逐段和弦色彩、逐段樂器進出差分、細部唱腔技法與母帶殘響質感</strong>；② <strong>依模型動態思考上限（768–2048）＋低溫 0.25</strong> 防思考爆表；③ <strong>DSP4 單行指紋＋異常錨點引導（FOCUS）</strong>；④ <strong>全曲頭尾靜音無損裁切＋&gt;14.5 MB 大檔 24 kHz WAV 快傳</strong>；⑤ <strong>SSE 即時串流進度回報</strong>；⑥ <strong>Files API 連結 30 分鐘重用＋前綴穩定化（最大化 Implicit Caching 命中）</strong>；⑦ <strong>MIR v4 曲目複雜度智慧路由推薦</strong>。</li>
+            <li><strong>沒有 Gemini API Key（青灰｜本機免費）</strong>：所有解碼、FFT 光譜、BPM、24 調性與段落切分皆於瀏覽器離線執行，音檔不會上傳外部；選檔後步驟 2 下方會顯示導引提示，點「<strong>免 Key 智慧分析中心</strong>」即可打包貼給網頁版 Gemini／ChatGPT 免費深度分析樂曲。</li>
+<li>免費 Key 可選極省、標準、精準模式。輸出上限預設分別為 4096、8192、16384 tokens。請確認專案配額。</li>
+<li>付費 Key 可選經濟、專業、錄音室模式。輸出上限預設分別為 8192、16384、32768 tokens。重送需確認，輸入費用另計。</li>
           </ol>
           <div class="manual-box warn">
             <strong>隱私、通道與切片原則</strong>
@@ -814,8 +840,10 @@
             <li><strong>本機 MIR v4 深度聲學引擎（零 API 費用 · 內嵌 Web Worker 多執行緒不卡頓）</strong>：選檔後立即於背景執行 <strong>HPSS 諧波／打擊音軌分離</strong>、<strong>A4 調音校正＋Viterbi 真實和弦進行追蹤</strong>、<strong>中置人聲＋YIN 音高／音域／顫音／副歌音高跳升與真實樂句切分</strong>、<strong>DP 節拍追蹤＋16 分音符微律動矩陣與速度穩定度</strong>、<strong>樂器家族音色指紋＋低中高三頻段立體聲寬度</strong>、以及 <strong>SSM 全曲自相似重複副歌／獨奏辨識</strong>，並直接灌入 Suno、AI 影音配樂與最高程度還原 Prompt。</li>
             <li><strong>逐段局部變速與轉調偵測</strong>：對自動切分出的各段落獨立檢查局部 BPM 與局部調性，若偵測到古典多樂章變速或最後副歌升調，會在「分析總覽」的深度聲學分析中列出候選變化。</li>
             <li><strong>互動試聽與一鍵設切片</strong>：點擊能量波形條或總覽表格的 <code>▶ 00:00–00:22</code> 可立刻跳轉播放並高亮目前段落；點「<strong>設為切片</strong>」會自動把該段起訖秒數填入步驟 2 切片欄位。</li>
-            <li><strong>無 Key 離線偏好微調（免 Key 彈窗內）</strong>：點步驟 2 的「<strong>免 Key 網頁版 AI 分析／離線微調</strong>」，可手動指定目標語言、人聲類型偏好與曲風傾向，按「<strong>套用設定並秒速更新離線分析</strong>」直接沿用 DSP 快取（免重解碼），自動關閉視窗並刷新第 3 區提示詞。</li>
-            <li><strong>匯出分析樂曲指令／匯入 JSON／匯出 CSV</strong>：步驟 1 右上角與第 3 區標題列皆提供「<strong>上傳 .json 分析檔</strong>」（匯入新檔時會自動清除舊音檔、試聽播放器、本機 DSP 數據與舊回測紀錄，避免新舊曲目混檔）；點步驟 2「<strong>免 Key 網頁版 AI 分析／離線微調</strong>」則可開啟彈窗使用「<strong>一鍵打包：請網頁版 AI 幫忙分析這首歌</strong>」與「<strong>把 Gemini／ChatGPT 算好的分析整段貼回來</strong>」；結果區上方亦提供「<strong>複製AI生成Suno音樂指令包</strong>」、「<strong>匯出CSV檔</strong>」、「<strong>下載 .json</strong>」與「<strong>複製完整 .json</strong>」。</li>
+<li><strong>免 Key 智慧分析中心</strong>　選擇平台、模式與策略。全曲可直接使用原檔，切片、拼貼和長曲請先到「音訊準備」下載對應 WAV，再複製指令。外部平台可能有使用限制。僅資料模式只提供本機摘要。</li>
+<li>貼回後先按「檢查與預覽」，核對識別碼、範圍、存取聲明及缺項。識別碼只協助配對，無法證實 AI 已聆聽。若截斷可嘗試修復並核對預覽。融合保留播放器；載入其他歌曲會解除音訊關聯。</li>
+<li>錄音室模式逐階段複製、貼回、融合。長曲逐段重複流程，時間轉回原曲，重疊段落以最新結果為準。比對頁可人工校正或產生補分析指令。換歌前請匯出報告。創作偏好只傳至 A、B 或 C 草稿，目標響度等數值為文字指示，不改動音訊。</li>
+<li>保留本機音檔請在中心「貼回與預覽」選取 JSON。工作區「匯入 JSON」用於獨立開啟報告。</li>
           </ul>
         </section>
 
@@ -906,9 +934,9 @@
             <li><strong>重整（Reload）後第 3 區畫面收合看不見？</strong>：這是預設的收合省空間狀態。只要點選步驟 2 下方的「<strong>展開工作區 ↓</strong>」按鍵（或頂部「3 結果與匯出」）即可立刻展開；要匯入舊檔則直接點步驟 1 右上角「<strong>上傳 .json 分析檔</strong>」。先前儲存的設定、素材本與現成歌詞都保留在本機不會遺失。</li>
             <li><strong>HTTP 429（配額或速率超限）</strong>：免費層每日請求額度（RPD）通常於太平洋時間午夜重置（台灣冬季約 16:00、夏季約 15:00）。請等待冷卻結束、改選 <code>gemini-3.5-flash-lite</code>，或開啟「重點段落切片」。</li>
             <li><strong>HTTP 401 / 403（金鑰權限錯誤）</strong>：確認貼上的 <code>AIza...</code> 金鑰前後無多餘空白、Google AI Studio 專案已啟用 Generative Language API，且未設定封鎖目前網址的 HTTP Referrer 限制。</li>
-            <li><strong>HTTP 404（找不到模型）</strong>：若選到付費層模型但實際使用免費專案 Key，請改切「2. 有 Gemini API 免費 Key」並使用 <code>gemini-4-hydrogen</code>。</li>
-            <li><strong>The specified schema produces a constraint that has too many states for serving（v52-r8 已修正）</strong>：與音檔切片長短（如只選 5 秒）無關，而是舊版付費層 Pro Schema 狀態數過多觸發 API 限制。v52-r8 起已精簡 <code>PAID_TIER_PRO_SCHEMA</code>（移除多餘 <code>propertyOrdering</code>、欄位描述與 <code>maxItems</code>），並內建三階自動降級梯隊（<code>pro_lean</code> → <code>paid_compact</code> → <code>json_mime_only</code>），避免再次報錯。</li>
-            <li><strong>finishReason: MAX_TOKENS（防截斷與 0 Token 自動救援）</strong>：v40 已將免費／付費層輸出天花板放寬至 <strong>16,384 / 32,768 tokens</strong>（只算實耗、不增費用），並以 <code>thinkingLevel: LOW</code> 鎖住思考、合併重複情緒陣列、採單行管線歌詞音樂架構與 Suno 優先順序；若極端長曲仍觸及尾端截斷或重複迴圈，系統會自動啟用 <strong>SSE 迴圈熔斷＋0 Token JSON 救援引擎＋MIR v4 補全</strong>，直接呈現完整可用的結果不浪費額度。</li>
+<li>HTTP 404 請核對目前專案可用的模型 ID，並在「模型與費率設定」填入相容的模型。</li>
+<li>規格過於複雜時，系統在重試次數內移除陣列限制或縮減細節，保留結構化 JSON。若仍失敗，請改選精簡模式。</li>
+            <li>回應被截斷時可提高每次輸出上限，或改用較短的音訊區間。</li>
             <li><strong>GitHub Pages 更新後畫面還是舊版</strong>：因瀏覽器快取，請按 <code>Ctrl+Shift+R</code>（Mac 為 <code>Cmd+Shift+R</code>）強制重新整理，或在手機上關閉分頁後重新開啟網址。</li>
           </ul>
         </section>
@@ -935,7 +963,7 @@ Outro 4 soft landing</pre>
           <p>A 木吉他民謠、B 流行樂團、C 電影配樂各有一份文字草稿。切換按鈕可續編，按鈕名稱代表初始風格。換歌不會建立新草稿。速度可填 30 至 300 BPM，調性可填 G major 或 A minor。</p>
           <div class="manual-box"><strong>從原曲選取特徵</strong>
 <p>先分析音檔或載入範例，開啟「原曲編曲與配樂」，按「將分析結果帶入創作中心 →」。選擇 A、B 或 C，逐項勾選曲風、情緒、樂器、BPM、調性、編曲、演奏手法、鼓組律動、低音線條、人聲與唱腔、混音與空間、歌詞音節與押韻架構。待確認的資料無法勾選。核對預覽後按「確認帶入」。</p>
-<p>曲風、情緒和樂器會寫入各自的參考欄，可自行清空。請檢查原有曲風與樂器是否衝突。手動鎖定的 Styles 仍會保留，按「恢復自動組合」才會重新產生。編曲會取代目標段落，以目標 BPM 和 4/4 拍估算小節。請重新核對歌詞和時間點。原曲報告與其他版本保持不變。</p></div>
+<p>曲風、情緒和樂器會寫入各自的參考欄，可自行清空。請檢查原有曲風與樂器是否衝突。手動鎖定的 Styles 仍會保留，按「恢復自動組合」才會重新產生。編曲會取代目標段落，以目標 BPM 和草稿拍號估算小節，空白預設 4/4。請重新核對歌詞和時間點。原曲報告與其他版本保持不變。</p></div>
 <p>「分析總覽」的深度聲學分析需有本機頻譜資料。「原曲編曲與配樂」可展開樂器編制、演奏與混音。創作中心頂部的「原曲歌詞架構」顯示目前報告的逐句資料，切換原曲時會更新。</p>
 <p>在「進階編曲與押韻參考」可修改帶入的六項內容。演奏、鼓組、低音和混音會加入自動 Styles。演唱版另加入人聲提示，押韻架構只加入演唱版的完整 AI 指令。純配樂仍保存這兩欄。資料可能是推估值，請試聽確認。</p>
 <h4>2　讓歌詞對上段落</h4>
@@ -973,8 +1001,8 @@ Outro 4 soft landing</pre>
     <div class="manual-dialog offline-modal-dialog">
       <div class="manual-head">
         <div class="manual-head-left">
-          <h2 id="offlineModalTitle">免 Key 網頁版 AI 分析樂曲與離線偏好微調</h2>
-          <span class="hint">零 API 費用 · 一鍵打包指令貼給網頁版 Gemini／ChatGPT，把回覆整段貼回來即可還原完整儀表板</span>
+<h2 id="offlineModalTitle">免 Key 智慧分析中心</h2>
+<span class="hint">不呼叫 API。自行上傳到外部平台時，請確認隱私條款與使用額度。</span>
         </div>
         <div class="manual-head-actions">
           <button type="button" id="closeOfflineModalBtn" class="sm danger" aria-label="關閉免 Key 分析樂曲視窗">關閉 ✕</button>
@@ -1057,7 +1085,7 @@ Outro 4 soft landing</pre>
       </div>
 
       <div class="manual-foot">
-        <span>提示：套用結果後會自動關閉並展開第 3 區；按 <code>Esc</code> 或點擊視窗外側也可關閉</span>
+<span>按 Esc 關閉。預覽不會覆蓋報告。</span>
         <button type="button" id="closeOfflineModalFooterBtn" class="sm">關閉視窗</button>
       </div>
     </div>

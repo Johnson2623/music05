@@ -1,3 +1,4 @@
+import {install52,validateReport52} from './web52.js'
 import {projects} from './database.js';
 import { pickDemoResult } from './examples.js';
 import { $, els, state, copyStore } from './state.js';
@@ -183,39 +184,6 @@ import { closeOfflineModal } from './main.js';
           if (state.abortCtrl) state.abortCtrl.abort();
         });
 
-        els.exportPromptBtn.addEventListener("click", () => {
-          const txt = generateExportedPrompt();
-          copyText(txt, "已一鍵打包並複製！可直接連同音檔貼給網頁版 AI 分析");
-        });
-        els.copyExportedBtn.addEventListener("click", () => {
-          if (!els.exportedPromptArea.value) generateExportedPrompt();
-          copyText(els.exportedPromptArea.value, "已複製匯出內容");
-        });
-
-        els.applyPastedJsonBtn.addEventListener("click", () => {
-          hideError();
-          if (els.offlineModalError) {
-            els.offlineModalError.classList.add("hidden");
-            els.offlineModalError.innerHTML = "";
-          }
-          try {
-            const parsed = parseJsonResilient(els.pasteJsonInput.value);
-            closeOfflineModal(false);
-          clearLocalAudioAndDspResidual();
-            renderResults(parsed);
-            showToast("分析結果解析成功，已套用至第 3 區儀表板");
-          } catch (err) {
-            const errHtml = `<strong>貼回分析內容解析失敗：</strong>${escapeHtml(err.message)}`;
-            if (els.offlineModal && !els.offlineModal.classList.contains("hidden") && els.offlineModalError) {
-              els.offlineModalError.innerHTML = errHtml;
-              els.offlineModalError.classList.remove("hidden");
-              if (els.offlineModalBody) els.offlineModalBody.scrollTop = 0;
-            } else {
-              showError(errHtml);
-            }
-          }
-        });
-
 
         const clearLocalAudioAndDspResidual = (keepSelection=false) => {
 
@@ -300,6 +268,7 @@ import { closeOfflineModal } from './main.js';
           }catch{showToast("無法還原，請選擇本站備份的專案 JSON")}
         };
         projects(snapshot,restore);
+        install52(clearLocalAudioAndDspResidual,closeOfflineModal);
         $("stopScan").onclick=()=>{clearLocalAudioAndDspResidual();showToast("已取消本機分析")};
         if (els.resultsUploadJsonBtn && els.importJsonFileInput) {
           els.resultsUploadJsonBtn.addEventListener("click", () => {
@@ -318,6 +287,7 @@ import { closeOfflineModal } from './main.js';
                 els.pasteJsonInput.value = raw;
               }
               const parsed = parseJsonResilient(raw);
+              validateReport52(parsed);
               const clearedResidual = clearLocalAudioAndDspResidual();
               closeOfflineModal(false);
               renderResults(parsed);
@@ -439,6 +409,7 @@ import { closeOfflineModal } from './main.js';
             try {
               const raw = await jf.text();
               const parsed = parseJsonResilient(raw);
+              validateReport52(parsed);
               const arr = Array.isArray(parsed) ? parsed : (Array.isArray(parsed?.sources) ? parsed.sources : null);
               if (!arr || !arr.length) throw new Error("JSON 內找不到有效的 sources 陣列");
               let imported = 0;
@@ -1480,18 +1451,6 @@ import { closeOfflineModal } from './main.js';
         if (els.offLangSelect) els.offLangSelect.addEventListener("change", () => { state.offLang = els.offLangSelect.value; saveState(); });
         if (els.offVocalSelect) els.offVocalSelect.addEventListener("change", () => { state.offVocal = els.offVocalSelect.value; saveState(); });
         if (els.offGenreSelect) els.offGenreSelect.addEventListener("change", () => { state.offGenre = els.offGenreSelect.value; saveState(); });
-        if (els.recomputeOfflineBtn) {
-          els.recomputeOfflineBtn.addEventListener("click", () => {
-            if (!state.localMeta) {
-              showToast("請先上傳音檔以執行本機 DSP 分析");
-              return;
-            }
-            closeOfflineModal(false);
-            renderResults(buildOfflineSkeletonResult());
-            generateExportedPrompt();
-            showToast("已依偏好與 DSP 快取秒速更新結果");
-          });
-        }
 
         const buildReelCandidates = (res) => {
           const secs = Array.isArray(res?.sections) ? res.sections : [];

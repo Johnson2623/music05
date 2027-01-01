@@ -209,7 +209,7 @@
         sunoPackIncludeProg: false,
         sunoPackVisual: false,
         sunoPackMv: false,
-        sunoPackCompact: false,
+        sunoPackCompact: true,
         sunoPackLyricMode: "ai_write",
         userLyricsTitle: "",
         userLyricsVocal: "auto",

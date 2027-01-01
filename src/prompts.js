@@ -223,7 +223,7 @@ function buildAcousticCoordinateSummary() {
         const modelId = ctx?.modelId || state.modelId;
         const scope = ctx?.scope || state.scope;
         const isFree = tierKey === "free_key";
-        const clippedInfo = ctx?.clippedInfo || {};
+        const clippedInfo = ctx?.analysis51 ? {} : ctx?.clippedInfo || {};
         const usage = ctx?.usageMetadata || null;
         const fromCache = Boolean(ctx?.fromCache);
         const lm = localMeta || null;
@@ -240,9 +240,9 @@ function buildAcousticCoordinateSummary() {
         const durSec = Number(out.track_overview.duration_sec) || lm?.durationSec || (clippedInfo.origDurationSec || 0);
         out.track_overview.duration_sec = Math.round(durSec);
         out.track_overview.duration_mmss = out.track_overview.duration_mmss || fmtMMSS(durSec);
-        if (!out.track_overview.estimated_bpm && lm?.estBpm) out.track_overview.estimated_bpm = lm.estBpm;
+        if (!out.track_overview.estimated_bpm && lm?.estBpm && !(ctx?.analysis51 && lm.tempoConfidence<35)) out.track_overview.estimated_bpm = lm.estBpm;
         if (!out.track_overview.time_signature && lm?.meter) out.track_overview.time_signature = lm.meter;
-        if (!out.track_overview.estimated_key && lm?.estKey) out.track_overview.estimated_key = lm.estKey;
+        if (!out.track_overview.estimated_key && lm?.estKey && !(ctx?.analysis51 && lm.keyConfidence<35)) out.track_overview.estimated_key = lm.estKey;
         if (!Array.isArray(out.track_overview.genre_blend)) out.track_overview.genre_blend = [];
 
         // 2. 段落標準化 ＋ SSM 拼貼時間軸校準 ＋ MIR v4 局部變速/轉調/和弦掛載
@@ -289,13 +289,13 @@ function buildAcousticCoordinateSummary() {
           return {
             id: s.id || `sec_${String(idx + 1).padStart(2, "0")}`,
             order: Number(s.order) || (idx + 1),
-            label: s.label || "Verse",
+            label: s.label || "未分類",
             start_mmss: timeRemapped ? fmtMMSS(st) : (s.start_mmss || fmtMMSS(st)),
             end_mmss: timeRemapped ? fmtMMSS(ed) : (s.end_mmss || fmtMMSS(ed)),
             start_sec: st,
             end_sec: ed,
             energy_level: clamp(Math.round(Number(s.energy_level) || 5), 1, 10),
-            vocal_presence: s.vocal_presence || "lead_only",
+            vocal_presence: s.vocal_presence || "待確認",
             dynamic_role: s.dynamic_role || "",
             arrangement_shift: s.arrangement_shift || "",
             ...(s.emotion_tag_zh ? { emotion_tag_zh: s.emotion_tag_zh } : {}),
@@ -326,7 +326,7 @@ function buildAcousticCoordinateSummary() {
             start_sec: ds.start_sec || 0,
             end_sec: ds.end_sec || 15,
             energy_level: ds.energy_level || 5,
-            vocal_presence: ds.vocal_presence || "lead_only",
+            vocal_presence: ds.vocal_presence || "待確認",
             dynamic_role: ds.dynamic_role || "",
             arrangement_shift: ds.arrangement_shift || "",
             transition_sfx: ds.transition_sfx || "none",
@@ -383,7 +383,7 @@ function buildAcousticCoordinateSummary() {
               : (Number.isFinite(Number(out.emotion_arc.valence_overall)) ? Number(out.emotion_arc.valence_overall) : 0);
             return {
               mmss: s.start_mmss || fmtMMSS(s.start_sec),
-              section_label: s.label || "Verse",
+              section_label: s.label || "未分類",
               emotion_tag_zh: s.emotion_tag_zh || fallbackTag,
               valence: clamp(Number(valNum.toFixed(1)), -5, 5),
               intensity: clamp(Math.round(lv), 1, 10),
@@ -466,12 +466,12 @@ function buildAcousticCoordinateSummary() {
           const raw = String(item || "").trim();
           const parts = raw.split(/\s*[|｜]\s*/);
           const countMatch = String(parts[0] || "").match(/\d+/);
-          const cnt = countMatch ? clamp(parseInt(countMatch[0], 10), 2, 28) : 8;
+          const cnt = countMatch ? parseInt(countMatch[0],10) : null;
           return {
             line_no: idx + 1,
             char_or_syllable_count: cnt,
             end_rhyme_vowel_hint: (parts[1] || "-").trim() || "-",
-            phrasing_note: (parts[2] || `${Math.floor(cnt / 2)}+${cnt - Math.floor(cnt / 2)}`).trim(),
+            phrasing_note: (parts[2] || "待確認").trim(),
             imagery_function_zh: (parts.slice(3).join(" / ") || (parts.length === 1 ? raw : "情境鋪陳")).trim()
           };
         };
@@ -489,7 +489,7 @@ function buildAcousticCoordinateSummary() {
               lines: normLines
             };
           });
-        } else if (lm && lm.sections?.length) {
+        } else if (!ctx?.analysis51 && lm && lm.sections?.length) {
           const fallbackOff = buildOfflineSkeletonResult();
           out.lyric_blueprint = {
             primary_language: out.lyric_blueprint.primary_language || fallbackOff.lyric_blueprint.primary_language,
@@ -576,14 +576,14 @@ function buildAcousticCoordinateSummary() {
             stripBracketsClean(ov.genre_primary),
             ...moodParts.slice(0, 3),
             ...instNames.slice(0, 3),
-            `${ov.estimated_bpm || 90} BPM`,
+            ov.estimated_bpm?`${ov.estimated_bpm} BPM`:"",
             stripBracketsClean(ov.estimated_key)
           ].filter(Boolean);
           out.deevid_export = {
             pure_style_tags: Array.from(new Set(pureTags)),
             genre_mood_tags: [stripBracketsClean(ov.genre_primary), ...(ov.genre_blend || []).map(stripBracketsClean), ...moodParts].filter(Boolean).join(", "),
             instrument_vocal_tags: [...instNames, stripBracketsClean(String(ov.vocal_gender_and_style || "").split(",")[0])].filter(Boolean).join(", "),
-            bpm_key_tag: `${ov.estimated_bpm || 90} BPM, ${stripBracketsClean(ov.time_signature || "4/4")}, ${stripBracketsClean(ov.estimated_key || "")}${lm?.chords?.topRomanProgression ? `, ${lm.chords.topRomanProgression}` : ""}`,
+            bpm_key_tag: `${ov.estimated_bpm||"待確認"} BPM, ${stripBracketsClean(ov.time_signature || "待確認")}, ${stripBracketsClean(ov.estimated_key || "")}${lm?.chords?.topRomanProgression ? `, ${lm.chords.topRomanProgression}` : ""}`,
             structure_cue_blocks: out.sections.map((s) => ({
               section_tag: `[${s.label}]`,
               copy_cue: stripBracketsClean(`${s.arrangement_shift || s.dynamic_role}${s.transition_sfx && s.transition_sfx !== "none" ? `, transition ${s.transition_sfx}` : ""}`)
@@ -644,6 +644,19 @@ function buildAcousticCoordinateSummary() {
           quota_budget_note_zh: `${cacheNote}${tokenTelemetry}${thinkUsedNote}${montageNote}${streamNote}${remoteReuseNote}${rescueBannerZh ? "｜已啟用 0 Token 截斷救援" : ""}｜v40 管線壓縮＋前端 0 Token 重建再省 ~35–45% 輸出。`
         };
 
+        if(ctx?.analysis51){
+          const a=out.analysis51={...ctx.analysis51,cached:!!ctx.fromCache}
+          if(ctx.wasRescued)out._rescueBannerZh="僅保留可解析內容，請核對缺失區塊及本機推估。"
+          out.api_tier_context.tier_recommendation_zh='Gemini 5.3 · '+a.mode+' · '+(ctx.fromCache?'本機快取':'詳見分析總覽的範圍及用量')
+          out.compliance_and_confidence.quota_budget_note_zh=ctx.fromCache?'本次使用本機快取':(a.metered?'已回報 '+a.usage.totalTokenCount+' tokens':'未回報用量')
+          out.sections.forEach(s=>s.source=a.missing.includes('sections')?'DSP':'Gemini')
+          if(a.missing.includes('sections'))out.sections.forEach(s=>s.dynamic_role='本機推估 · '+(s.dynamic_role||''))
+          if(out.track_overview.instrumental){
+            out.lyric_blueprint={sections_skeleton:[],primary_language:'純音樂'}
+            out.track_overview.vocal_gender_and_style='Instrumental'
+            for(const k of ['vocal_register_shift','vocal_production_profile','vocal_technique_detail'])delete out.instrumentation[k]
+          }
+        }
         return out;
       }
 export { buildSystemInstruction, buildUserPromptText, stripBracketsClean, fuseGeminiWithLocalMirV4 };

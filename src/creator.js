@@ -1,5 +1,7 @@
+import {beats53} from './compact53.js'
 import {state,$} from './state.js'
 import {GEMINI_API_BASE} from './config.js'
+const prefs5={title53:'作品名稱',language:'演唱語言',meter:'拍號與速度感',length:'目標時長',lufs:'目標 LUFS'}
 const extra5={playing:'演奏手法',drums:'鼓組律動',bass:'Bass 低音線條',singing:'人聲與唱腔',mix:'混音與空間',prosody:'歌詞音節與押韻架構'}
 const box=document.createElement('section')
 box.id='composer'
@@ -16,9 +18,9 @@ box.innerHTML=`
 <div class="pair5"><label>速度 BPM<input data-f="tempo" type="number" min="30" max="300"></label><label>調性<input data-f="key"></label></div>
 <label>參考曲風<input data-f="genre"></label><div class="pair5"><label>參考情緒<input data-f="mood"></label><label>參考樂器<input data-f="instruments"></label></div>
 <label>曲風與樂器<input data-f="style"></label>
-<div class="pair5"><label>演唱<select data-f="voice"><option>Soft lead vocal</option><option>Powerful lead vocal</option><option>Duet</option><option>Instrumental</option></select></label><label>排除風格<input data-f="exclude"></label></div>
+<div class="pair5"><label>演唱<select data-f="voice"><option>Soft lead vocal</option><option>Powerful lead vocal</option><option>Duet</option><option>Instrumental</option><option>Warm female alto</option><option>Clear female soprano</option><option>Warm male baritone</option><option>Bright male tenor</option><option>Rap</option></select></label><label>排除風格<input data-f="exclude"></label></div>
 <details class="analysisFold" id="extra5"><summary>進階編曲與押韻參考</summary>
-${Object.entries(extra5).map(([k,title])=>'<label>'+title+'<textarea rows="2" data-f="'+k+'"></textarea></label>').join('')}
+${Object.entries({...extra5,...prefs5}).map(([k,title])=>'<label>'+title+'<textarea rows="2" data-f="'+k+'"></textarea></label>').join('')}
 <p class="hint">純配樂保留人聲與押韻設定，輸出時略過這兩欄。押韻架構會加入演唱版完整指令。</p></details>
 <label>段落與編曲 · 每行一段，填寫名稱、小節和指示<textarea rows="5" data-f="form"></textarea></label>
 <div class="bar5"><button id="pull5">讀取 Suno 專區歌詞</button><button id="align5">依歌詞標籤排列</button></div>
@@ -51,12 +53,17 @@ try{
  const saved=JSON.parse(localStorage.getItem(storage))
  if(saved?.length===3&&drafts.every((d,i)=>Object.keys(d).every(k=>typeof saved[i]?.[k]==='string'||k==='custom'&&saved[i]?.[k]===null))) drafts=saved
 }catch{}
-for(const d of drafts)for(const k of ['genre','mood','instruments',...Object.keys(extra5)])if(typeof d[k]!=='string')d[k]=''
+for(const d of drafts)for(const k of ['genre','mood','instruments',...Object.keys(extra5),...Object.keys(prefs5)])if(typeof d[k]!=='string')d[k]=''
 let index=0
 try{index=[0,1,2].includes(+localStorage.getItem(storage+'.active'))?+localStorage.getItem(storage+'.active'):0}catch{}
 const current=()=>drafts[index]
 const fields=[...box.querySelectorAll('[data-f]')]
 const ref=()=>state.lastResult?.track_overview
+function uncertain51(report){
+ if(report?.web52)return true
+ const a=report?.analysis51
+ return a&&(a.confidence!=='high'||a.rescued||a.checks?.some?.(c=>c?.status!=='一致'))
+}
 function refresh(){
  if(!state.lastResult){$('lyricPanel5').hidden=true;$('lyricSource5').replaceChildren()}
  const r=ref()
@@ -86,8 +93,9 @@ function compose(d){
  const valid=+d.tempo>=30&&+d.tempo<=300
  if(!valid)warning.push('速度請填 30–300')
  if(!parts.length)warning.push('請加入編曲段落')
- const seconds=valid?Math.round(parts.reduce((s,p)=>s+p.bars,0)*240/d.tempo):0
- const styles=d.custom??[d.genre,d.mood,d.instruments,d.style,d.idea,valid?d.tempo+' BPM':'',d.key,d.voice,d.playing,d.drums,d.bass,inst?'':d.singing,d.mix].filter(Boolean).join(', ')
+ const meterName=beats53(d.meter)?d.meter:'4/4（估算預設）'
+ const seconds=valid?Math.round(parts.reduce((s,p)=>s+p.bars,0)*60*(beats53(d.meter)||4)/d.tempo):0
+ const styles=d.custom??[d.genre,d.mood,d.instruments,d.style,d.idea,valid?d.tempo+' BPM':'',d.key,d.voice53||d.voice,inst?'':d.language,d.meter,d.playing,d.drums,d.bass,inst?'':d.singing,d.mix].filter(Boolean).join(', ')
  if(styles.length>1000)warning.push('Styles 偏長，請確認平台限制')
  if(inst&&d.words.trim())warning.push('純配樂已保留草稿並略過歌詞')
  const lyrics=parts.map(p=>{
@@ -105,8 +113,8 @@ function compose(d){
   else {prev=+m[1];if(prev>seconds)warning.push('標記超出編曲估計長度')}
  }
  if(prev>video.duration)warning.push("標記已超過影片長度")
- const brief=['請設計原創配樂，以繁體中文提供分段樂器、動態與轉場建議，另給英文 Suno Styles。保留所附歌詞，不補寫歌詞。','主題 '+d.idea,'Styles: '+styles,'Exclude: '+d.exclude,'4/4 · '+seconds+' s',lyrics,...(!inst&&d.prosody?['歌詞音節與押韻參考',d.prosody]:[]),video.duration?'影片長度 '+video.duration.toFixed(1)+' 秒，依此調整段落長度':'','畫面時間點（秒）',d.cues].join('\n')
- return {styles,lyrics,seconds,brief,warning}
+ const brief=['請設計原創配樂，以繁體中文提供分段樂器、動態與轉場建議，另給英文 Suno Styles。保留所附歌詞，不補寫歌詞。',d.title53?'作品名稱 '+d.title53:'','主題 '+d.idea,d.length?'目標時長 '+d.length:'',d.lufs?'目標 LUFS '+d.lufs:'','Styles: '+styles,'Exclude: '+d.exclude,meterName+' · '+seconds+' s',lyrics,...(!inst&&d.prosody?['歌詞音節與押韻參考',d.prosody]:[]),video.duration?'影片長度 '+video.duration.toFixed(1)+' 秒，依此調整段落長度':'','畫面時間點（秒）',d.cues].join('\n')
+ return {styles,lyrics,seconds,brief,warning,meterName}
 }
 const video=$('vid5'),audio=$('aud5')
 function render(){
@@ -118,11 +126,11 @@ function render(){
  $('lyrics5').value=r.lyrics
  $('brief5').value=r.brief
  if(video.duration)r.warning.push('與影片相差 '+(r.seconds-video.duration).toFixed(1)+' 秒')
- $('check5').textContent=['4/4 預估 '+r.seconds+' 秒',...r.warning].join('　·　')
+ $('check5').textContent=[r.meterName+' 預估 '+r.seconds+' 秒',...r.warning].join('　·　')
  $('reply5').textContent=d.reply
  try{localStorage.setItem(storage,JSON.stringify(drafts));localStorage.setItem(storage+'.active',index);$('save5').textContent='已存於本機'}catch{$('save5').textContent='儲存失敗，請匯出'}
 }
-function edit(values){Object.assign(current(),values,{reply:''});render()}
+function edit(values){if(values.voice&&!values.voice53)delete current().voice53;Object.assign(current(),values,{reply:''});render()}
 for(const f of fields)f.oninput=()=>edit({[f.dataset.f]:f.value})
 $('style5').oninput=e=>edit({custom:e.target.value})
 $('reset5').onclick=()=>edit({custom:null})
@@ -133,6 +141,7 @@ $('close5').onclick=()=>{video.pause();box.hidden=true;$('create5').focus()}
 $('take5').onclick=()=>{
  const r=ref()
  if(!r)return
+ if(uncertain51(state.lastResult)&&!confirm('速度或調性仍需核對，仍要帶入候選值嗎？'))return
  const values={}
  if(+r.estimated_bpm>0)values.tempo=String(r.estimated_bpm)
  if(r.estimated_key&&!/待確認|unknown/i.test(r.estimated_key))values.key=r.estimated_key.split('（')[0]
@@ -242,7 +251,7 @@ function showTransfer(report){
  const values={
   playing:join(list5(inst.core_instruments).map(i=>clean5(i?.playing_style)?join([clean5(i?.name_en)||i?.name_zh,i.playing_style],' — '):'')),
   drums:clean5(inst.percussion_groove),bass:clean5(inst.bass_behavior),
-  singing:join([r.vocal_gender_and_style,inst.vocal_production_profile,inst.vocal_register_shift,inst.vocal_technique_detail]),
+  singing:r.instrumental?"":join([r.vocal_gender_and_style,inst.vocal_production_profile,inst.vocal_register_shift,inst.vocal_technique_detail]),
   mix:join([inst.mix_and_space_impression,inst.mix_depth_layering,inst.mastering_and_reverb_profile]),prosody,
   genre:clean5(r.genre_primary),mood:clean5(arc.overall_mood_en)||clean5(arc.overall_mood_zh),
   instruments:[...new Set(list5(report.instrumentation?.core_instruments).map(i=>clean5(i?.name_en)||clean5(i?.name_zh)||clean5(i)).filter(Boolean))].join(', '),
@@ -253,7 +262,7 @@ function showTransfer(report){
  const dest=$('dest5'),root=$('options5'),checks={}
  dest.selectedIndex=index
  root.replaceChildren()
- for(const [k,title] of Object.entries({genre:'曲風',mood:'情緒',instruments:'樂器',tempo:'速度 BPM',key:'調性',form:'編曲段落 · 4/4 估算',...extra5})){
+ for(const [k,title] of Object.entries({genre:'曲風',mood:'情緒',instruments:'樂器',tempo:'速度 BPM',key:'調性',form:'編曲段落 · 依草稿拍號估算',...extra5})){
   const label=document.createElement('label'),input=document.createElement('input'),span=document.createElement('span')
   input.type='checkbox';input.value=k;checks[k]=input
   span.textContent=values[k]||'資料不足或待確認'
@@ -264,7 +273,7 @@ function showTransfer(report){
  function preview(){
   const d=drafts[dest.selectedIndex],bpm=+(checks.tempo.checked?values.tempo:d.tempo)
   const lines=sections.map(s=>{
-   const bars=Math.max(1,Math.round((s.end_sec-s.start_sec)*bpm/240))
+   const bars=Math.max(1,Math.round((s.end_sec-s.start_sec)*bpm/(60*(beats53(d.meter)||4))))
    const name=clean5(s.label).replace(/ (\d+)(?= |$)/g,' #$1')
    return bars>256?'':[name,bars,clean5(s.arrangement_shift)||clean5(s.dynamic_role)].join(' ').trim()
   })
@@ -279,6 +288,7 @@ function showTransfer(report){
  $('cancel5').onclick=()=>chooser.close()
  $('apply5').onclick=()=>{
   if(report!==state.lastResult){chooser.close();return alert('原曲報告已更新，請重新選取')}
+  if(uncertain51(report)&&(checks.tempo.checked||checks.key.checked)&&!confirm('本機與模型尚未充分確認，仍要帶入所選速度或調性嗎？'))return
   index=dest.selectedIndex
   edit(Object.fromEntries(Object.entries(values).filter(([k])=>checks[k].checked&&!checks[k].disabled)))
   $('extra5').open=Object.keys(extra5).some(k=>checks[k].checked)
@@ -289,3 +299,15 @@ function showTransfer(report){
 document.addEventListener('click',e=>{
  if(e.target.id==='transfer5'&&state.lastResult)showTransfer(state.lastResult)
 })
+
+export {showTransfer}
+export function preferences52(slot,values){
+ index=slot;edit(values);$('extra5').open=true;$('create5').click()
+}
+export function read53(i){
+ const d=drafts[i]
+ return {...d,styles:compose(d).styles}
+}
+export function commit53(i,values){
+ index=i;edit(values)
+}

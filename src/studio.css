@@ -175,3 +175,21 @@ body #quickTabs button{flex:none;white-space:nowrap;padding-inline:10px}
 #tierDialog>button{display:block;margin:0 0 10px auto;position:sticky;top:0;z-index:2}
 #tierDialog .card{padding:12px;box-shadow:none}
 #composer{scroll-margin-top:80px}
+#options51{border:1px solid var(--border);background:var(--bg-soft);padding:16px;border-radius:14px;margin:14px 0}
+.controls51{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr));gap:12px;margin:10px 0}
+.controls51 label{font-size:13px;min-width:0}
+.controls51 :is(select,input){display:block;width:100%;margin-top:5px;min-width:0}
+#audit51{overflow-wrap:anywhere;line-height:1.7}
+#meter51{font-size:13px}
+#offlineModal [hidden]{display:none!important}
+#offlineModalBody pre{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.6 monospace;background:var(--bg-soft);padding:12px}
+#offlineModalBody section{min-width:0;overflow-wrap:anywhere}
+#offlineModalBody textarea{width:100%;min-height:160px;box-sizing:border-box}
+#tabs52{flex-shrink:0}
+#groups52 input{width:auto}
+#work53 .grid53{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr));gap:12px;margin:12px 0}
+#work53 :is(input,textarea){display:block;width:100%;box-sizing:border-box}
+#work53 details{margin:12px 0;padding:12px;border:1px solid #82949a55;border-radius:10px}
+#work53 summary{cursor:pointer;font-weight:650}
+#work53 pre{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.7 sans-serif}
+#work53 #w53health{font-weight:650}

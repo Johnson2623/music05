@@ -11,7 +11,7 @@ import { deleteFromFilesApi } from './network.js';
 import { updateSunoPackPreview, getFidelityUserLyricsContext, updateFidelityPromptUI } from './suno.js';
 import { refreshBenchPatchPreview, handleSunoEvalFileChosen } from './benchmark.js';
 import { updateNotebookAlchemyModeUI } from './notebook.js';
-import { generateExportedPrompt } from './alchemy.js';
+import {open52} from './web52.js';
 import { syncExpandPageBar, expandPageDashboard, collapsePageDashboard } from './dashboard.js';
 import { bindEvents } from './events.js';
 document.addEventListener("change", (e) => {
@@ -105,7 +105,7 @@ document.addEventListener("change", (e) => {
           els.offlineModalError.classList.add("hidden");
           els.offlineModalError.innerHTML = "";
         }
-        generateExportedPrompt();
+        open52();
         els.offlineModal.classList.remove("hidden");
         document.body.style.overflow = "hidden";
         if (els.offlineModalBody) els.offlineModalBody.scrollTop = 0;
@@ -131,7 +131,7 @@ document.addEventListener("change", (e) => {
       }
       if (els.modalUploadJsonTriggerBtn && els.importJsonFileInput) {
         els.modalUploadJsonTriggerBtn.addEventListener("click", () => {
-          els.importJsonFileInput.click();
+          document.getElementById('json52').click();
         });
       }
 

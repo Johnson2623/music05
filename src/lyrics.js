@@ -289,7 +289,7 @@ const SUNO_POV_DEFS = {
 
         const taggedLyrics = outChunks.join("\n\n").replace(/\n{3,}/g, "\n\n").trim();
 
-        let baseStyle = String(suno.style_long || suno.style_short || `${ov.genre_primary || "Pop"}, ${ov.estimated_bpm || 90} BPM`).trim();
+        let baseStyle = String(suno.style_long || suno.style_short || [ov.genre_primary,ov.estimated_bpm&&ov.estimated_bpm+" BPM"].filter(Boolean).join(", ")).trim();
         baseStyle = baseStyle
           .replace(/\b(purely\s+)?instrumental\b,?\s*/gi, "")
           .replace(/\bno\s+(lead\s+)?vocals?\b,?\s*/gi, "")
@@ -528,7 +528,8 @@ const SUNO_POV_DEFS = {
 
       function getKeyColorHint(data) {
         const keyRaw = String(data?.track_overview?.estimated_key || "").toLowerCase();
-        const bpm = Number(data?.track_overview?.estimated_bpm) || 85;
+        const bpm = Number(data?.track_overview?.estimated_bpm)
+        if(!bpm)return keyRaw.includes('minor')?'minor-key color':keyRaw.includes('major')?'major-key color':'cohesive tonal center';
         if (keyRaw.includes("minor")) {
           return bpm >= 112 ? "driving minor-key tension" : "bittersweet minor-key tension";
         }

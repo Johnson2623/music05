@@ -25,7 +25,7 @@ import { stripSchemaMaxItems } from './examples.js';
           unlocksPaidFeatures: false,
           dataTrainingPolicy: "local_only_no_api_upload",
           alertClass: "neutral",
-          privacyAlertZh: "音檔僅在瀏覽器本機讀取（估算時長、能量、調性與段落），不會透過 API 上傳至外部。若需外部 AI 深度分析樂曲，可點步驟 2 的「免 Key 網頁版 AI 分析／離線微調」打包並貼回回覆。",
+          privacyAlertZh: "音檔僅在瀏覽器本機讀取（估算時長、能量、調性與段落），不會透過 API 上傳至外部。若需外部 AI 深度分析樂曲，可點步驟 2 的「免 Key 智慧分析中心」打包並貼回回覆。",
           buttonLabel: "本機離線分析並看結果"
         },
         free_key: {
@@ -50,7 +50,7 @@ import { stripSchemaMaxItems } from './examples.js';
           dataTrainingPolicy: "unpaid_may_improve_products",
           alertClass: "warn",
           privacyAlertZh: "隱私警示：免費層（Unpaid Services）提交的音檔與提示內容可能被 Google 用於改善產品，請避免上傳未公開機密 Demo。已啟用「v40 抗截斷＋極限省 Token 引擎」：思考三段控制（LOW→512）、16K 安全天花板（只算實耗）、超精簡壓縮音樂架構、SSE 串流＋迴圈熔斷與 0 Token 截斷救援；超過 2 分鐘歌曲建議開啟「SSM 智慧精華拼貼」。",
-          buttonLabel: "以免費 Key 抗截斷省 Token 分析"
+          buttonLabel: "免費 Key｜智慧節省分析"
         },
         paid_key: {
           code: "3",
@@ -77,7 +77,7 @@ import { stripSchemaMaxItems } from './examples.js';
           dataTrainingPolicy: "paid_excluded_from_product_improvement",
           alertClass: "ok",
           privacyAlertZh: "付費專案提示：一般 Standard / Batch 付費層內容不會用於改善 Google 產品。已啟用「v40 Pro 抗截斷＋0 增 Token 強化」：優先 thinkingLevel=LOW（防思考暴走）、32K 安全天花板（僅計實耗）、合併重複陣列與管線壓縮音樂架構、Suno 優先輸出、SSE 串流＋重複迴圈熔斷器與 0 Token 截斷救援。",
-          buttonLabel: "以付費 Key Pro 抗截斷串流分析"
+          buttonLabel: "付費 Key｜Pro 專業深度分析"
         }
       };
 

@@ -1,17 +1,22 @@
-import { INLINE_SAFE_LIMIT_BYTES, GEMINI_API_BASE, API_TIER_OPTIONS, RESPONSE_SCHEMA, FREE_TIER_LEAN_SCHEMA, PAID_TIER_PRO_SCHEMA, PAID_TIER_COMPACT_SCHEMA } from './config.js';
-import { stripSchemaMaxItems } from './examples.js';
+import {INLINE_SAFE_LIMIT_BYTES,API_TIER_OPTIONS} from './config.js'
+import {plan,ranges,groups,missing,combine} from './plan51.js'
+import {request51,audit} from './engine51.js'
 import { $, els, state, apiResultCache, API_CACHE_MAX, remoteFileCache, REMOTE_FILE_TTL_MS } from './state.js';
 import { fmtMB, showToast, setStatus, hideStatus, showError, hideError } from './utils.js';
 import { saveState } from './preferences.js';
-import { getApiCacheKey, getThinkingConfigLadder, updateTokenShield, syncTierUI, startCooldown } from './routing.js';
+import { getApiCacheKey, getEffectiveDurationSec, updateTokenShield, syncTierUI, startCooldown } from './routing.js';
 import { busy, invalidSound } from './review.js';
 import { sliceAudioToWavBlob, buildSmartSsmMontageWavBlob, preparePaidFullTrackAudio, blobToBase64 } from './encoding.js';
-import { buildSystemInstruction, buildUserPromptText, fuseGeminiWithLocalMirV4 } from './prompts.js';
-import { uploadToFilesApi, deleteFromFilesApi, createApiError, formatFriendlyErrorHtml, repairTruncatedJson, parseJsonResilient } from './network.js';
+import { fuseGeminiWithLocalMirV4 } from './prompts.js';
+import { uploadToFilesApi, deleteFromFilesApi, formatFriendlyErrorHtml } from './network.js';
 import { buildOfflineSkeletonResult } from './offline.js';
-import { callGeminiGenerateContentStream } from './alchemy.js';
 import { expandPageDashboard, renderResults } from './dashboard.js';
-async function handleAnalyzeClick() {
+document.addEventListener('click',e=>{
+ if(e.target.id==='repair51')handleAnalyzeClick('repair')
+})
+async function handleAnalyzeClick(action) {
+        const repair=action==='repair'
+        if(repair&&(!state.file||state.tier==='no_key'))return showToast('請保留原檔並選用原分析層級')
 
         if(busy || state.abortCtrl)return;
         if(state.file&&state.mimeType==="video/mp4"&&state.tier!=="no_key"){
@@ -53,7 +58,15 @@ async function handleAnalyzeClick() {
         const isPaid = state.tier === "paid_key";
 
         const cacheKey = getApiCacheKey();
-        const bypassCache = Boolean($("bypassCacheChk")?.checked);
+        const prior=cacheKey&&apiResultCache.get(cacheKey)
+        const goal=$('goal53').selectedIndex
+        const requested=([[0,1,2,3,4,5],[0,3],[0,1,2,3,5],[0,1,2,4],[0,1,2,3],[0,1,2,3,4,5]][goal]).map(i=>groups[i])
+        const keys=repair&&prior?missing(prior.rawJson).filter(k=>requested.includes(k)):requested
+        if(repair){
+          if(!prior||!keys.length||prior.ctx.analysis51?.id!==state.lastResult?.analysis51?.id)return showToast('補分析需要本次原始快取，請確認檔案、模型與設定相同')
+          if(!confirm('將重新送出相同範圍的音訊，僅補分析 '+keys.join('、')+'。會另耗額度，繼續嗎？'))return
+        }
+        const bypassCache=repair||Boolean($("bypassCacheChk")?.checked)
         if (cacheKey && !bypassCache && apiResultCache.has(cacheKey)) {
           const cached = apiResultCache.get(cacheKey);
           const hydratedCached = fuseGeminiWithLocalMirV4(cached.rawJson, state.localMeta, {
@@ -72,6 +85,18 @@ async function handleAnalyzeClick() {
           return;
         }
 
+        const duration=Number(state.localMeta?.durationSec||els.audioPreviewPlayer.duration)
+        if(!(duration>0&&Number.isFinite(duration)))return showError('請先等候本機取得音訊長度')
+        const model=$('model51').value.trim()||state.modelId
+        if(!/^[a-zA-Z0-9._-]+$/.test(model))return showError('模型 ID 僅填模型名稱，不含路徑')
+        const p=plan(isPaid,+$('mode51').value,getEffectiveDurationSec()||duration,$('cap51').value)
+        if(state.scope==='sliced_highlight_segment'){
+          const start=+els.sliceStartInput.value,end=+els.sliceEndInput.value
+          if(!(start>=0&&start<duration&&end>start))return showError('請檢查切片時間，起點必須在音檔內且早於終點。')
+        }
+        const batch=isPaid&&p.mode===2&&duration>900&&state.scope==='full_track'
+        if(batch&&!confirm('錄音室模式將全曲分為 '+Math.ceil(duration/360)+' 段，各自送交 Gemini 計費。繼續嗎？'))return
+        if(state.scope==='sliced_highlight_segment'&&!state.localTrim&&!confirm('本機裁切已關閉，會送出完整音檔並只分析選定區間。繼續嗎？'))return
         state.abortCtrl = new AbortController();
         const signal = state.abortCtrl.signal;
         els.analyzeBtn.disabled = true;
@@ -80,6 +105,13 @@ async function handleAnalyzeClick() {
         let uploadedRemoteFileName = null;
         let reusedRemoteFile = false;
         let didCallApi = false;
+        Object.assign(p,{goal,requested,judge:$('judge53').selectedIndex})
+        p.name+=' · '+$('goal53').value
+        const job={key:apiKey,model,original:model,plan:p,signal,tier:state.tier,notes:els.userNotesInput.value.trim(),local:state.localMeta,
+          status:setStatus,calls:0,metered:0,retries:+$('retry51').value,backup:$('backup51').value,stream:true,level:0,usage:{},sources:[],
+          price:$('in51').value&&$('out51').value&&+$('in51').value>=0&&+$('out51').value>=0?[+$('in51').value,+$('out51').value]:null}
+        const locked=[$('stepCard1'),$('simpleView'),$('options51'),els.scopeSelect.closest('.form-grid')]
+        locked.forEach(el=>el.inert=true)
         try {
           let payloadBlob = state.file;
           let payloadMime = state.mimeType;
@@ -106,7 +138,7 @@ async function handleAnalyzeClick() {
                 };
               }
             } catch {
-              setStatus("SSM 拼貼略過（改用原始音檔送出）...", 12);
+              setStatus("SSM 拼貼失敗...", 12);
             }
           } else if (state.scope === "sliced_highlight_segment" && state.localTrim) {
             setStatus("正在於本機裁切重點段落為 16 kHz 單聲道 WAV...", 8);
@@ -121,9 +153,9 @@ async function handleAnalyzeClick() {
                 clippedInfo = { trimmed: true, isMontage: false, isSilenceTrimmed: false, startSec: trimmed.startSec, endSec: trimmed.endSec };
               }
             } catch {
-              setStatus("本機裁切不支援此格式，改用原始檔案並附註區間...", 10);
+              setStatus("無法裁切此音訊...", 10);
             }
-          } else if (isPaid && state.scope === "full_track" && state.paidFastPrep) {
+          } else if (!batch && isPaid && state.scope === "full_track" && state.paidFastPrep) {
             setStatus("付費全曲前處理：檢查頭尾靜音與大檔快速編碼...", 10);
             try {
               const prepped = await preparePaidFullTrackAudio(state.file, state.localMeta);
@@ -149,7 +181,22 @@ async function handleAnalyzeClick() {
             }
           }
 
-          signal.throwIfAborted();
+          signal.throwIfAborted()
+          if(state.scope==='smart_ssm_montage'&&!clippedInfo.isMontage)throw Error('無法製作精華拼貼，未送出原檔。請改選全曲或手動切片。')
+          if(state.scope==='sliced_highlight_segment'&&state.localTrim&&!clippedInfo.trimmed)throw Error('裁切失敗，未送出原檔。')
+          let rawParsed=repair?structuredClone(prior.rawJson):{}
+          const portions=[]
+          const file=state.file
+          const count=batch?Math.ceil(duration/360):1
+          for(let part=0;part<count;part++){
+          signal.throwIfAborted()
+          if(batch){
+            const clip=await sliceAudioToWavBlob(file,part*360,Math.min(duration,(part+1)*360))
+            signal.throwIfAborted()
+            if(!clip)throw Error('分段解碼失敗，已停止傳送')
+            payloadBlob=clip.blob;payloadMime=clip.mimeType;payloadName=clip.name
+            clippedInfo={trimmed:true,startSec:clip.startSec,endSec:clip.endSec}
+          }
           let audioPart = null;
           if (payloadBlob.size > INLINE_SAFE_LIMIT_BYTES) {
             const rKey = `${cacheKey}|${payloadName}|${payloadBlob.size}`;
@@ -193,224 +240,36 @@ async function handleAnalyzeClick() {
             };
           }
 
-          const activeSchema = isFree ? FREE_TIER_LEAN_SCHEMA : (isPaid ? PAID_TIER_PRO_SCHEMA : RESPONSE_SCHEMA);
-          const thinkingLadder = getThinkingConfigLadder(state.tier, state.modelId);
-          let thinkIdx = 0;
-          let schemaStrippedMaxItems = false;
-
-          const buildReqBody = () => {
-            const generationConfig = {
-              temperature: isFree ? (tierObj.temperature ?? 0.2) : (tierObj.temperature ?? 0.25),
-              maxOutputTokens: tierObj.maxOutputTokens,
-              responseMimeType: "application/json",
-              responseSchema: schemaStrippedMaxItems ? stripSchemaMaxItems(activeSchema) : activeSchema
-            };
-            const curThink = thinkingLadder[thinkIdx];
-            if (curThink && curThink.cfg) {
-              generationConfig.thinkingConfig = curThink.cfg;
-            }
-            return {
-              systemInstruction: {
-                parts: [{ text: buildSystemInstruction(state.tier, state.modelId, state.scope) }]
-              },
-              contents: [
-                {
-                  role: "user",
-                  parts: [audioPart, { text: buildUserPromptText(clippedInfo, state.tier) }]
-                }
-              ],
-              generationConfig
-            };
-          };
-
-          let finalText = "";
-          let usageMetadata = null;
-          let finishReason = "";
-          let blockReason = "";
-          let usedStream = false;
-          let loopAborted = false;
-          let thinkingModeUsed = thinkingLadder[0]?.label || "";
-
-          didCallApi = true;
-
-          // v52-r16：免費層與付費層全面優先走 SSE 即時串流
-          // 內建：1) Schema 狀態機防爆自動降級 2) 503/high demand 退避重試 3) 免費層自動切換備援模型 gemini-3.5-flash-lite
-          let needFallbackNonStream = false;
-          let activeModelId = state.modelId;
-          let freeModelSwitched = false;
-          let highDemandRetries = 0;
-          let schemaFallbackLevel = 0; // 0: default, 1: no_max_items, 2: compact, 3: json_mime_only
-
-          for (let attempt = 0; attempt < 8; attempt++) {
-            const reqBody = buildReqBody();
-            if (schemaFallbackLevel === 1 && reqBody.generationConfig?.responseSchema) {
-              reqBody.generationConfig.responseSchema = stripSchemaMaxItems(reqBody.generationConfig.responseSchema);
-            } else if (schemaFallbackLevel === 2 && reqBody.generationConfig) {
-              reqBody.generationConfig.responseSchema = PAID_TIER_COMPACT_SCHEMA;
-            } else if (schemaFallbackLevel >= 3 && reqBody.generationConfig) {
-              delete reqBody.generationConfig.responseSchema;
-              reqBody.generationConfig.responseMimeType = "application/json";
-            }
-
-            thinkingModeUsed = thinkingLadder[thinkIdx]?.label || "預設";
-            setStatus(`SSE 串流連線 ${activeModelId}（${thinkingModeUsed}｜Schema Lv.${schemaFallbackLevel}）...`, 64);
-
-            const sRes = await callGeminiGenerateContentStream(activeModelId, apiKey, reqBody, signal, (u) => {
-              setStatus(`SSE 串流接收中（${activeModelId}）：${u.stageLabel}（已收 ${u.receivedChars.toLocaleString()} 字元）`, u.pct);
-            });
-
-            if (sRes.ok) {
-              usedStream = true;
-              finalText = sRes.finalText;
-              usageMetadata = sRes.usageMetadata;
-              finishReason = sRes.finishReason;
-              blockReason = sRes.blockReason;
-              loopAborted = Boolean(sRes.loopAborted);
-              break;
-            }
-            if (sRes.fallbackToNonStream) {
-              needFallbackNonStream = true;
-              break;
-            }
-            const errTxt = sRes.errBody || "";
-            if (sRes.status === 400) {
-              if (schemaFallbackLevel < 3 && /too many states for serving|schema.*(constraint|states)/i.test(errTxt)) {
-                schemaFallbackLevel++;
-                const lvNames = ["default", "移除 maxItems", "Compact 精簡", "純 JSON MIME 無 Schema"];
-                setStatus(`偵測 Schema 狀態超限，自動降級為「${lvNames[schemaFallbackLevel]}」重送中...`, 66);
-                continue;
-              }
-              if (!schemaStrippedMaxItems && /maxItems|max_items/i.test(errTxt)) {
-                schemaStrippedMaxItems = true;
-                setStatus("相容調整 Schema 陣列參數，自動重送中...", 66);
-                continue;
-              }
-              if (thinkIdx + 1 < thinkingLadder.length && /thinking|budget|level|Unknown name/i.test(errTxt)) {
-                thinkIdx++;
-                setStatus(`自動降級思考參數（${thinkingLadder[thinkIdx].label}）重送中...`, 67);
-                continue;
-              }
-            }
-            if ((sRes.status === 503 || sRes.status === 429 || /high demand|overloaded|try again later|unavailable/i.test(errTxt)) && highDemandRetries < 3) {
-              highDemandRetries++;
-              if (state.tier === "free_key" && !freeModelSwitched && activeModelId !== "gemini-3.5-flash-lite") {
-                freeModelSwitched = true;
-                activeModelId = "gemini-3.5-flash-lite";
-                setStatus(`原模型目前尖峰壅塞（503），免費層自動切換至備援模型 ${activeModelId} 重試...`, 65);
-                await new Promise((r) => setTimeout(r, 1800));
-                continue;
-              }
-              const waitMs = 2000 * highDemandRetries;
-              setStatus(`伺服器暫時壅塞（${sRes.status || 503}），${(waitMs / 1000).toFixed(0)} 秒後自動重試（第 ${highDemandRetries} 次）...`, 65);
-              await new Promise((r) => setTimeout(r, waitMs));
-              continue;
-            }
-            let cleanDetail = sRes.errBody || "";
-            try {
-              const pe = JSON.parse(cleanDetail);
-              if (pe.error?.message) cleanDetail = pe.error.message;
-            } catch {}
-            throw createApiError(sRes.status, cleanDetail);
+          const map=ranges(clippedInfo,duration)
+          if(state.scope==='sliced_highlight_segment'&&!state.localTrim){
+            const a=+els.sliceStartInput.value,b=Math.min(duration,+els.sliceEndInput.value)
+            if(!(b>a&&a>=0))throw Error('請確認切片起訖時間')
+            map[0]=[a,b,a,b]
           }
-
-          if (needFallbackNonStream && !usedStream) {
-            const endpoint = `${GEMINI_API_BASE}/v1beta/models/${encodeURIComponent(state.modelId)}:generateContent`;
-            for (let attempt = 0; attempt < 5; attempt++) {
-              const reqBody = buildReqBody();
-              thinkingModeUsed = thinkingLadder[thinkIdx]?.label || "預設";
-              setStatus(`呼叫 ${state.modelId}（${thinkingModeUsed}｜v40 抗截斷 Schema）...`, 66);
-
-              const res = await fetch(endpoint, {
-                method: "POST",
-                signal,
-                headers: {
-                  "x-goog-api-key": apiKey,
-                  "Content-Type": "application/json"
-                },
-                body: JSON.stringify(reqBody)
-              });
-
-              if (res.ok) {
-                setStatus("正在解析 JSON 並融合本機 MIR v4 聲學指紋（0 Token）...", 88);
-                const data = await res.json();
-                usageMetadata = data.usageMetadata || null;
-                const cand = data?.candidates?.[0];
-                if (!cand) {
-                  blockReason = data?.promptFeedback?.blockReason || "";
-                  throw new Error(blockReason ? `請求被安全機制擋下（${blockReason}）。` : "API 未回傳 candidates。");
-                }
-                finishReason = cand.finishReason || "";
-                const parts = Array.isArray(cand.content?.parts) ? cand.content.parts : [];
-                finalText = parts
-                  .filter((p) => !p.thought && typeof p.text === "string")
-                  .map((p) => p.text)
-                  .join("\n");
-                break;
-              }
-
-              const errBody = await res.text().catch(() => "");
-              if (res.status === 400) {
-                if (!schemaStrippedMaxItems && /maxItems|max_items/i.test(errBody)) {
-                  schemaStrippedMaxItems = true;
-                  continue;
-                }
-                if (thinkIdx + 1 < thinkingLadder.length && /thinking|budget|level|Unknown name/i.test(errBody)) {
-                  thinkIdx++;
-                  continue;
-                }
-              }
-              let cleanDetail = errBody;
-              try {
-                const parsedErr = JSON.parse(errBody);
-                if (parsedErr.error?.message) cleanDetail = parsedErr.error.message;
-              } catch {}
-              throw createApiError(res.status, cleanDetail);
-            }
+          didCallApi=true
+          const portion=await request51(job,audioPart,map,keys)
+          portion.span53=map.reduce((s,[a,b])=>s+b-a,0)
+          portions.push(portion)
           }
-
-          if (blockReason && !finalText) {
-            throw new Error(`請求被安全機制擋下（${blockReason}）。`);
+          const result=batch?combine(portions,p):portions[0]
+          for(const k of keys)if(result[k])rawParsed[k]=repair&&rawParsed[k]&&!Array.isArray(result[k])?{...rawParsed[k],...Object.fromEntries(Object.entries(result[k]).filter(([,v])=>Array.isArray(v)?v.length:v!==''))}:result[k]
+          if(rawParsed.track_overview?.instrumental)rawParsed.lyric_blueprint={sections_skeleton:[]}
+          signal.throwIfAborted()
+          const analysis51=audit(job,rawParsed,duration)
+          analysis51.id=crypto.randomUUID?.()||String(Date.now())
+          if(batch)analysis51.windows=portions.map((x,i)=>({start:i*360,overview:x.track_overview,missing:missing(x).filter(k=>keys.includes(k))}))
+          analysis51.focusOnly=state.scope==='sliced_highlight_segment'&&!state.localTrim
+          if(repair){
+            const prev=prior.ctx.analysis51
+            analysis51.previous=prev.id
+            analysis51.sources=[...prev.sources,...analysis51.sources]
+            analysis51.models=[...new Set([...prev.models,...analysis51.models])]
+            if(prev.windows)analysis51.windows=prev.windows
           }
-
-          // v40 模組 6：即使遭遇 MAX_TOKENS 或迴圈熔斷，優先執行 0 Token 無損 JSON 救援，不再直接丟棄整份成果！
-          setStatus("0 Token 校驗／救援並融合本機 MIR v4 聲學指紋...", 94);
-          let rawParsed = null;
-          let wasRescued = false;
-          const isTruncatedFinish = finishReason === "MAX_TOKENS" || loopAborted;
-
-          try {
-            rawParsed = parseJsonResilient(finalText, false);
-          } catch {
-            const rescued = repairTruncatedJson(finalText);
-            if (rescued?.data) {
-              rawParsed = rescued.data;
-              wasRescued = true;
-            } else if (isTruncatedFinish) {
-              const maxErr = new Error("輸出在結構完成前即觸及上限且無可救援內容（finishReason: MAX_TOKENS）。建議開啟「SSM 智慧精華拼貼」或「手動指定段落切片」後重試。");
-              maxErr.code = "MAX_TOKENS";
-              throw maxErr;
-            } else {
-              throw new Error("回傳內容無法解析為有效 JSON（已嘗試 0 Token 救援仍無效，建議改用 SSM 智慧精華拼貼重試）。");
-            }
-          }
-          if (isTruncatedFinish) wasRescued = true;
-
-          const fusionCtx = {
-            tierKey: state.tier,
-            modelId: state.modelId,
-            scope: state.scope,
-            clippedInfo,
-            usageMetadata,
-            usedStream,
-            thinkingModeUsed,
-            reusedRemoteFile,
-            wasRescued,
-            loopAborted,
-            fromCache: false
-          };
-          signal.throwIfAborted();
-          signal.throwIfAborted();
-          const finalJson = fuseGeminiWithLocalMirV4(rawParsed, state.localMeta, fusionCtx);
+          const {rescued:wasRescued,loop:loopAborted,usage:usageMetadata}=job
+          const fusionCtx={tierKey:job.tier,modelId:job.model,scope:state.scope,clippedInfo,usageMetadata,usedStream:job.stream,
+             thinkingModeUsed:job.defaults?'模型預設':'自動',reusedRemoteFile,wasRescued,loopAborted,fromCache:false,analysis51}
+          const finalJson=fuseGeminiWithLocalMirV4(rawParsed,state.localMeta,fusionCtx)
 
           if (cacheKey) {
             signal.throwIfAborted();
@@ -423,7 +282,7 @@ async function handleAnalyzeClick() {
 
           const totTok = usageMetadata?.totalTokenCount;
           const cachedTok = usageMetadata?.cachedContentTokenCount;
-          setStatus(wasRescued ? "已自動完成 0 Token 截斷救援與 MIR v4 融合！" : "雙引擎融合分析完成！", 100);
+          setStatus(wasRescued?"部分回應已修復，請查看缺失區塊":"分析完成",100);
           setTimeout(()=>{if(!signal.aborted&&!busy)hideStatus()}, 1000);
           signal.throwIfAborted();
           if(state.localMeta?.engine4)finalJson.engine4=state.localMeta.engine4;
@@ -433,7 +292,7 @@ async function handleAnalyzeClick() {
             loopAborted
               ? "🛡️ 已偵測重複迴圈並自動熔斷救援（無須重跑花 Token）"
               : wasRescued
-              ? "🛡️ 尾端截斷已 0 Token 自動救援並由 MIR v4 補齊！"
+              ? "已保留可解析內容，請核對缺失區塊"
               : totTok
               ? `分析完成（實測 ${totTok.toLocaleString()} tokens${cachedTok ? `｜快取命中 ${cachedTok.toLocaleString()}` : ""}｜已融合 MIR v4）`
               : "雙引擎融合分析完成，已更新第 3 區儀表板"
@@ -454,6 +313,8 @@ async function handleAnalyzeClick() {
             });
           }
         } finally {
+          if(!state.abortCtrl||state.abortCtrl.signal===signal)locked.forEach(el=>el.inert=false)
+          $('meter51').textContent='本次已嘗試 '+job.calls+' 次，回報用量 '+(job.usage.totalTokenCount??'未知')+' tokens（未回報部分不計）'
           const shouldKeepRemote = isPaid && state.reuseRemoteFile;
           if (uploadedRemoteFileName && state.autoDeleteRemoteFile && !shouldKeepRemote) {
             await deleteFromFilesApi(uploadedRemoteFileName, apiKey);

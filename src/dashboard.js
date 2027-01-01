@@ -1,3 +1,5 @@
+import {refresh53} from './work53.js'
+import {panel51} from './engine51.js';
 import {engineView} from "./engineView.js";
 import { DEMO_RESULT } from './examples.js';
 import { $, els, state, copyStore } from './state.js';
@@ -88,6 +90,7 @@ import { renderBenchmarkLabHtml } from './benchmark.js';
       }
 
       function renderEmptyDashboardPlaceholders() {
+        refresh53(null);
         if (state.lastResult) return;
         const overviewEl = $("tab-overview");
         const sunoFieldsEl = els.tabSunoFields || $("tab-suno-fields");
@@ -144,7 +147,9 @@ import { renderBenchmarkLabHtml } from './benchmark.js';
 
       function renderResults(data) {
         syncReview(data);
+        if(state.lastResult!==data)state.fidelityDirectResult=null
         state.lastResult = data;
+        refresh53(data);
         document.dispatchEvent(new Event("studio-report"));
         copyStore.length = 0;
         els.resultsSection.classList.remove("hidden");
@@ -161,7 +166,9 @@ import { renderBenchmarkLabHtml } from './benchmark.js';
         const cc = data.compliance_and_confidence || {};
 
         $("tab-overview").innerHTML = `
-          ${data._rescueBannerZh ? `<div class="alert warn" style="margin-bottom:12px;"><div><strong>🛡️ v40 抗截斷自動救援通知：</strong>${escapeHtml(data._rescueBannerZh)}</div></div>` : ""}
+          ${panel51(data.analysis51)}
+          ${data.web52?'<details class="analysisFold"><summary>網頁分析與人工校正紀錄</summary><pre style="white-space:pre-wrap;overflow-wrap:anywhere">'+escapeHtml(JSON.stringify(data.web52,null,2))+'</pre></details>':''}
+          ${data._rescueBannerZh ? `<div class="alert warn" style="margin-bottom:12px;"><div><strong>🛡️ V5.3 回應修復通知：</strong>${escapeHtml(data._rescueBannerZh)}</div></div>` : ""}
           <div class="kpi-grid">
             <div class="kpi"><div class="k-label">總長 / 拍號</div><div class="k-val">${escapeHtml(ov.duration_mmss)} · ${escapeHtml(ov.time_signature)}</div></div>
             <div class="kpi k-music"><div class="k-label">估算 BPM / 調性</div><div class="k-val">${escapeHtml(ov.estimated_bpm ?? "待確認")} BPM · ${escapeHtml(ov.estimated_key || "待確認")}</div></div>
@@ -360,7 +367,7 @@ import { renderBenchmarkLabHtml } from './benchmark.js';
             <div class="hint" style="margin-bottom:8px;">端對端三環節（v41）：① <strong>高訊噪比全息藍圖</strong>（去冗餘減 25–30%＋Pro 逐段和弦差分＋MIR v4 實測呼吸）→ ② <strong>5 維度仲裁＋前 160 字元黃金骨幹＋Track A/B/C</strong>（支援複製或本頁 SSE 直出）→ ③ <strong>8 維度 MIR v4 深度回測＋多輪分數追蹤＋最小差分 Diff Patch</strong>。</div>
             <div class="fidelity-anchor-strip">
               <div class="fidelity-anchor-head">
-                <strong>★ 預編譯 Suno v6 前 160 字元黃金權重骨幹（${fPreAnchor.anchorLen} 字元）＋ 動態防漂移 Exclude</strong>
+                <strong>★ 預編譯 Suno v6 核心風格骨幹（${fPreAnchor.anchorLen} 字元）＋ 動態防漂移 Exclude</strong>
                 <div class="nb-item-actions">
                   <button type="button" class="suno-mini-btn copy-trigger" data-copy-idx="${fAnchorCopyIdx}">複製骨幹</button>
                   <button type="button" class="suno-mini-btn copy-trigger" data-copy-idx="${fExclCopyIdx}">複製 Exclude</button>
