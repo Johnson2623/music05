@@ -238,3 +238,11 @@ body #quickTabs button{flex:none;white-space:nowrap;padding-inline:10px}
  #work53 .fidelity-seg{border-radius:10px}
  #work53 .fidelity-seg-btn{flex:auto;padding:4px 6px}
 }
+#proCard55{background:var(--tab-suno-bg);border:1px solid var(--tab-suno-border);border-radius:14px;padding:14px 16px;margin:14px 0}
+#proCard55 strong{color:var(--tab-suno);font-size:1.02rem}
+#count55{font-size:13px;font-weight:650;color:var(--tab-suno)}
+#proCard55 :is(p,details){margin:8px 0 0}
+#proCard55 details{background:var(--bg-card)}
+#sections55{max-height:360px;overflow:auto}
+#sound55{line-height:1.65;font-size:14px}
+#notice55{line-height:1.55}

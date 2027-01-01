@@ -1,3 +1,4 @@
+import {paid55,prepare55} from './pro55.js'
 import {refresh53} from './work53.js'
 import {panel51} from './engine51.js';
 import {engineView} from "./engineView.js";
@@ -146,6 +147,7 @@ import { renderBenchmarkLabHtml } from './benchmark.js';
       }
 
       function renderResults(data) {
+        prepare55(data);
         syncReview(data);
         if(state.lastResult!==data){
           state.fidelityDirectResult=null
@@ -360,10 +362,10 @@ import { renderBenchmarkLabHtml } from './benchmark.js';
         const canDirectApi = state.tier !== "no_key" && Boolean(state.apiKey.trim());
         (els.tabSunoFields || $("tab-suno-fields")).innerHTML = `
           <div class="fidelity-prompt-card">
-            <div class="fidelity-prompt-kicker">原曲分析參考 · 三種編曲方向</div>
+            <div class="fidelity-prompt-kicker">${paid55(data)?'Pro 原曲編曲 · 三種描述重點':'原曲分析參考 · 三種編曲方向'}</div>
             <div class="fidelity-prompt-head">
               <div class="fidelity-prompt-title">
-                <span>AI 風格參考指令</span>
+                <span>${paid55(data)?'原曲細節指令':'AI 風格參考指令'}</span>
                 <span id="fidelityPromptLen" class="char-count">${fidelityPromptText.length.toLocaleString()} 字元</span>
               </div>
               <div class="fidelity-prompt-actions">

@@ -1,3 +1,11 @@
+# Studio 5.4.1 驗證
+
+執行 `npm run build`，再執行 `node pro55_test.mjs` 與 `python3 pro55_test.py`。環境需求見下方 5.4 測試說明。
+
+- 付費一般與降階格式、批次合併、單聲道、人工校正及資料來源。
+- 以測試波形及模擬 Gemini 回覆驗證 12 段報告，包含中間的低能量段落。核對下載 JSON、ChatGPT 與 Gemini 兩平台的一般及原曲指令、複製與文字下載的一致性。
+- 測試重用快取、校正後復原、重匯報告、片段範圍、純器樂、18 段舊報告及手機操作。所有檢查均未呼叫真實付費服務，不能用來估計真實歌曲辨識率或 Suno 產物的相似度。
+
 # Studio 5.4 驗證
 
 先執行 `npm ci` 與 `npm run build`。瀏覽器測試使用 Python、Playwright 與系統的 Chromium。請在專案根目錄執行。

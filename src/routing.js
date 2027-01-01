@@ -12,7 +12,7 @@ function getApiCacheKey() {
         const slicePart = state.scope === "sliced_highlight_segment"
           ? `${state.sliceStart}-${state.sliceEnd}-${state.localTrim ? 1 : 0}`
           : "";
-        return `${state.fileFingerprint}|${state.tier}|${state.modelId}|${state.scope}|${slicePart}|5.3|${$("goal53").selectedIndex}|${$("judge53").selectedIndex}|${$("mode51").value}|${$("cap51").value}|${$("model51").value}|${$("backup51").value}|${state.paidFastPrep}|${notes}`;
+        return `${state.fileFingerprint}|${state.tier}|${state.modelId}|${state.scope}|${slicePart}|${state.tier==='paid_key'?'5.4.1-pro1':'5.3'}|${$("goal53").selectedIndex}|${$("judge53").selectedIndex}|${$("mode51").value}|${$("cap51").value}|${$("model51").value}|${$("backup51").value}|${state.paidFastPrep}|${notes}`;
       }
 
       function getEffectiveDurationSec() {
@@ -117,6 +117,7 @@ function getApiCacheKey() {
 
       function updateTokenShield() {
         const paid51=state.tier==='paid_key',ui=$('options51')
+        $('paidTip55').hidden=!paid51
         ui.hidden=state.tier==='no_key'
         if(!ui.hidden){
           const mode=$('mode51'),cap=$('cap51')
@@ -131,7 +132,7 @@ function getApiCacheKey() {
           const dur=getEffectiveDurationSec(),p=plan(paid51,+mode.value,dur,cap.value)
           const batches=paid51&&p.mode===2&&state.scope==='full_track'&&dur>900?Math.ceil(dur/360):1
           const price=$('in51').value&&$('out51').value&&dur?' · 依輸出上限粗估 US$'+(((state.scope==='sliced_highlight_segment'&&!state.localTrim?state.localMeta?.durationSec||dur:dur)*AUDIO_TOKENS_PER_SEC*$('in51').value+batches*(1300*$('in51').value+p.cap*$('out51').value))/1e6).toFixed(4):''
-          $('summary51').textContent=p.name+' · 每次上限 '+p.cap+' tokens · 每次最多 '+p.limit+' 段 · 預計 '+batches+' 次請求（不含重試）'+price+(p.mode===2?' · 獨立聽辨後比對':' · 參考本機候選')
+          $('summary51').textContent=(paid51&&state.scope==='full_track'?(batches>1?'分段單聲道':state.paidFastPrep?'快傳可能轉單聲道':'保留原檔')+' · ':'')+p.name+' · 每次上限 '+p.cap+' tokens · 每次最多 '+p.limit+' 段 · 預計 '+batches+' 次請求（不含重試）'+price+(p.mode===2?' · 獨立聽辨後比對':' · 參考本機候選')
         }
         if (!els.tokenShieldBox) return;
         if (state.tier === "no_key" || !state.file) {

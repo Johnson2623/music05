@@ -240,6 +240,7 @@ async function handleAnalyzeClick(action) {
             };
           }
 
+          if(isPaid)p.monoInput=!!(clippedInfo.trimmed||clippedInfo.targetSr||state.localMeta?.channels===1)
           const map=ranges(clippedInfo,duration)
           if(state.scope==='sliced_highlight_segment'&&!state.localTrim){
             const a=+els.sliceStartInput.value,b=Math.min(duration,+els.sliceEndInput.value)
@@ -257,14 +258,24 @@ async function handleAnalyzeClick(action) {
           signal.throwIfAborted()
           const analysis51=audit(job,rawParsed,duration)
           analysis51.id=crypto.randomUUID?.()||String(Date.now())
-          if(batch)analysis51.windows=portions.map((x,i)=>({start:i*360,overview:x.track_overview,missing:missing(x).filter(k=>keys.includes(k))}))
+          if(batch)analysis51.windows=portions.map((x,i)=>{
+            const before=repair?prior.ctx.analysis51?.windows?.[i]:null
+            const merged={
+              start:i*360,end:Math.min((i+1)*360,duration),
+              overview:x.track_overview||before?.overview,
+              instrumentation:x.instrumentation||before?.instrumentation,
+              emotion_arc:x.emotion_arc||before?.emotion_arc,
+              missing:[...(before?.missing||[]).filter(k=>!keys.includes(k)),...missing(x).filter(k=>keys.includes(k))]
+            }
+            return merged
+          })
           analysis51.focusOnly=state.scope==='sliced_highlight_segment'&&!state.localTrim
           if(repair){
             const prev=prior.ctx.analysis51
             analysis51.previous=prev.id
             analysis51.sources=[...prev.sources,...analysis51.sources]
             analysis51.models=[...new Set([...prev.models,...analysis51.models])]
-            if(prev.windows)analysis51.windows=prev.windows
+            if(prev.windows&&!analysis51.windows)analysis51.windows=prev.windows
           }
           const {rescued:wasRescued,loop:loopAborted,usage:usageMetadata}=job
           const fusionCtx={tierKey:job.tier,modelId:job.model,scope:state.scope,clippedInfo,usageMetadata,usedStream:job.stream,

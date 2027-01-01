@@ -1,3 +1,5 @@
+import {genres55} from './plan51.js'
+import {paid55} from './pro55.js'
 import {setCandidate} from './calibration.js';
 import { $, els, state, copyStore } from './state.js';
 import { fmtMMSS, showToast, hideStatus } from './utils.js';
@@ -142,6 +144,16 @@ import { syncExpandPageBar, renderEmptyDashboardPlaceholders, expandPageDashboar
           m.genreOverride=$("editGenre").value;
           if(meter){m.meter=meter;m.manualMeter=true}
           renderLocalAnalysisPreview(state.file,m);
+          if(paid55(state.lastResult)){
+            const report=structuredClone(state.lastResult),t=report.track_overview
+            const genre=genres55[m.genreOverride]
+            const next={estimated_bpm:bpm.value?+bpm.value:null,estimated_key:key,time_signature:meter,genre_primary:genre}
+            const base=report.manual_base55??=Object.fromEntries(Object.keys(next).map(k=>[k,t[k]??null]))
+            for(const [k,v] of Object.entries(next))t[k]=v||base[k]||null
+            report.manual_edits={bpm:bpm.value,key,meter,genre:m.genreOverride}
+            renderResults(report)
+            return showToast('已更新 Pro 報告、逐段參考與 Suno 提示詞，保留原始分析證據')
+          }
           const data=buildOfflineSkeletonResult();
           data.manual_edits={bpm:bpm.value,key,meter,genre:m.genreOverride};
           renderResults(data);showToast("已更新離線報告，和弦與音訊特徵保留原量測值");

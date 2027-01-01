@@ -181,7 +181,7 @@
         rememberKey: false,
         autoDeleteRemoteFile: true,
         reuseRemoteFile: true,
-        paidFastPrep: true,
+        paidFastPrep: false,
         scope: "full_track",
         sliceStart: 45,
         sliceEnd: 105,

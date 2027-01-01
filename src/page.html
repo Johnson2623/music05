@@ -5,7 +5,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta id="themeColorMeta" name="theme-color" content="#F5EFE4" />
-  <title>聲譜 5.4 · Suno 智慧創作與資料一致性升級</title>
+  <title>聲譜 5.4.1 · Pro 原曲音樂特徵與 Suno 智慧創作</title>
   <script>
     (function () {
       try {
@@ -26,7 +26,7 @@
   <div class="container">
     <header>
       <div class="header-left">
-        <h1><svg width="43" height="43" viewBox="0 0 44 44" aria-hidden="true"><rect width="44" height="44" rx="13" fill="#163b40"/><path stroke="#9fe1c6" stroke-width="3" stroke-linecap="round" d="M10 20v5m6-11v17m6-23v28m6-20v12m6-9v6"/></svg>聲譜 <small>STUDIO 5.4</small></h1>
+        <h1><svg width="43" height="43" viewBox="0 0 44 44" aria-hidden="true"><rect width="44" height="44" rx="13" fill="#163b40"/><path stroke="#9fe1c6" stroke-width="3" stroke-linecap="round" d="M10 20v5m6-11v17m6-23v28m6-20v12m6-9v6"/></svg>聲譜 <small>STUDIO 5.4.1</small></h1>
       </div>
       <div class="header-right">
         <div class="header-top-controls">
@@ -243,9 +243,10 @@
         </div>
 
         <div class="field hidden" id="paidFastPrepField">
-          <label>付費全曲音訊前處理（0 音質損失省 Token／大檔提速）</label>
+          <p class="hint">要保留原檔聲像及音色，請關閉快傳。全曲上傳原檔可能較久，大檔經 Files API 傳送。錄音室長曲分段時仍會轉為單聲道。</p>
+          <label>付費全曲音訊前處理</label>
           <div class="check-row" style="margin-top:2px;">
-            <label><input id="paidFastPrepChk" type="checkbox" checked />自動裁除頭尾靜音；&gt;14.5 MB 大檔優先本機轉 24 kHz WAV 走 inlineData 快傳</label>
+            <label><input id="paidFastPrepChk" type="checkbox" />快傳與頭尾靜音裁切（可能轉成 16 或 24 kHz 單聲道 WAV）</label>
           </div>
         </div>
 
@@ -256,7 +257,8 @@
       </div>
 
       <section id="options51" hidden>
-<strong>Gemini 5.3　智慧分析</strong>
+<strong>Gemini 智慧分析</strong>
+<p class="hint" id="paidTip55" hidden>想保留原曲的編曲細節，請選「完整分析」和「專業」或「錄音室」，並確認音訊處理範圍為全曲。分析後到「Suno 提示詞 → 快速輸出」複製 ChatGPT 或 Gemini 原曲指令。</p>
 <div class="controls51">
 <label>分析目的<select id="goal53"><option>完整分析</option><option>快速辨識</option><option>Suno 創作</option><option>現成歌詞配樂</option><option>專業編曲</option><option>敬拜讚美</option></select></label>
 <label>候選比對<select id="judge53"><option>依模式決定</option><option>獨立聆聽後比對</option><option>提供本機候選</option></select></label>
@@ -494,7 +496,7 @@
             <div class="field">
               <label for="sunoPackAdaptSelect">改編幅度（保留 vs 翻新）</label>
               <select id="sunoPackAdaptSelect">
-                <option value="faithful">忠實致敬（鎖 BPM／律動／編制比例）</option>
+                <option value="faithful">貼近原曲（保留速度、律動與編制）</option>
                 <option value="crossover">跨界換皮（留情緒弧線，換曲風／樂器）</option>
                 <option value="spirit">靈魂借用（只借速度感或反差結構）</option>
               </select>
@@ -773,7 +775,7 @@
     <div class="manual-dialog">
       <div class="manual-head">
         <div class="manual-head-left">
-          <h2 id="manualModalTitle">聲譜 Studio 5.4 · 操作手冊</h2>
+          <h2 id="manualModalTitle">聲譜 Studio 5.4.1 · 操作手冊</h2>
           <span class="hint">Suno 智慧創作與資料一致性升級</span>
         </div>
         <div class="manual-head-actions">
@@ -796,8 +798,8 @@
       <div id="manualBody" class="manual-body">
         <!-- 第 1 章：快速上手 -->
         <section class="manual-sec" data-manual-sec="start">
-          <h3>一、聲譜 Studio 5.4 快速上手</h3>
-          <div class="manual-box suno"><strong>V5.4　Suno 智慧創作與資料一致性升級</strong>
+          <h3>一、聲譜 Studio 5.4.1 快速上手</h3>
+          <div class="manual-box suno"><strong>V5.4.1　Pro 原曲音樂特徵與 Suno 智慧創作</strong>
           <p>第一次使用可先載入內建範例，在「Suno 提示詞」調整風格。範例報告不含音訊，無法試聽。只想試做一段 30 秒配樂，可直接前往第 7 章。</p></div>
           <ol>
             <li>在「音軌分析」選檔，等候本機分析完成。開啟「分析總覽」核對節奏、調性、段落與響度。需要變更模型或範圍時，進入「分析設定」。</li>
@@ -850,6 +852,16 @@
 
         <section class="manual-sec" data-manual-sec="suno">
           <h3>四、Suno 提示詞的六個工作頁</h3>
+          <div class="manual-box suno"><strong>V5.4.1　如何讓 Suno 更貼近原曲的編曲與聽感</strong>
+          <ol>
+            <li>選擇付費 Key、全曲與「完整分析」，模式選「專業」或「錄音室」。確認模型、處理範圍及預估費用後，按「付費 Key｜Pro 專業深度分析」。建議關閉快傳以保留原檔聲像。新版沿用已儲存的快傳偏好。錄音室模式對超過 15 分鐘的全曲會分段轉為單聲道，確認後分次送出。快速辨識、經濟模式及格式降階時，細節可能較少。</li>
+            <li>進入「Suno 提示詞」的「快速輸出」。核對主曲風、速度、拍號、調性、核心樂器和有編曲細節的段數。展開逐段表查看鼓點、低音、音色、和聲、人聲與銜接。遇到半倍速或調性歧異，請先聽原檔，在音軌分析套用校正後再複製。</li>
+            <li>按「下載分析 JSON」保留報告。<code>suno_reference</code> 是原曲特徵，<code>suno_export</code> 內有短版及長版 Styles、排除詞和結構標籤。<code>analysis51</code> 記錄分析範圍、來源與缺漏。指令只帶出所需音樂資訊，分享整份報告前請檢查其他欄位。</li>
+            <li>按「複製 ChatGPT 原曲指令」或「複製 Gemini 原曲指令」，貼入對應服務。兩者都採用目前報告的逐段資料，不套用四欄草稿。需要現成歌詞時，先在「AI 創作」的原曲指令區勾選帶入。要指定不同的創作目標，請使用上方對話指令包並核對四欄快照。</li>
+            <li>回覆的 A 版著重核心律動，B 版保留最多製作細節，C 版強調動態與轉場。建議先把 B 版 Styles、共用排除詞與 Lyrics 分欄貼入 Suno。請勿把整份分析或檢核說明貼進 Lyrics。純器樂只採用結構標籤。</li>
+            <li>將成品帶回「成品回測」，先核對節拍與段落比例，再比較樂器和空間，每次調整一項。提示詞無法保證逐秒一致。旋律、歌詞及可辨識的樂句不從分析資料重建。</li>
+          </ol>
+          <p>原曲指令保留報告已提供的全部段落。節選、未分析區段、無依據的聲像或低信心判斷會列入提醒。舊版付費報告匯入時會重新整理現有資料，無法補回未聽辨的細節。一般複製與下載在本機完成，傳送 Gemini 直出時才另行發出請求。逐段參考較長，可能使用更多輸入 tokens。</p></div>
           <div class="manual-box suno"><strong>先選要做的事</strong>
           <p>直接貼到 Suno 時用「快速輸出」。想自行修改描述或整理現成歌詞，使用「風格編輯」或「歌詞配樂」。要請 AI 提案，先到「素材工坊」整理素材，再到「AI 創作」檢查指令。「成品回測」的使用方法見第 5 章。</p></div>
           <h4>1　快速輸出與三份草稿</h4>
@@ -903,7 +915,7 @@
             <li>預設使用原曲摘要與這一頁的設定。要使用編輯後的四欄，按「套用四欄快照作為本次目標」，核對快照。之後修改四欄要重新套用。選用原詞模式時，快照的非空 Lyrics 優先。「取消快照」回到原設定。快照不會自動送出。</li>
             <li>純器樂會停用歌詞、敘事視角與素材要求。現成歌詞模式使用演唱語言。鎖定模式保留文字與順序，改編幅度只控制音樂。輕修模式可用視角與禁用詞提出檢查建議。</li>
             <li>填主題、轉折、風格補充。要附加動態走向句請勾選，或按「依 JSON 帶入建議」。重置四項文字前會確認，保留其他選項，可按「復原本輪重置」。</li>
-            <li>可選完整單曲、Extend 或 A／B／C 三方案，另勾封面、縮圖、MV 和短影音需求。這些選項產生文字規劃。摘要優先保留轉調、變速與高潮，未附的時碼和效果由 AI 提議。緊湊 JSON 只調整排版。</li>
+            <li>可選完整單曲、Extend 或 A／B／C 三方案，另勾封面、縮圖、MV 和短影音需求。這些選項產生文字規劃。一般摘要優先保留轉調、變速與高潮，未附的時碼和效果由 AI 提議。緊湊 JSON 只調整排版。</li>
             <li>開啟預覽，檢查已附段數、歌詞及素材，再複製或下載 TXT。空白或只有段落標籤時，現成歌詞模式會要求先填詞。若需附件，請在目標網站另外選取原檔。</li>
           </ol>
           <h4>5　素材工坊</h4>

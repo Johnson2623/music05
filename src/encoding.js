@@ -168,7 +168,7 @@ function encodeMono16BitWav(float32Samples, sampleRate) {
         }
       }
 
-      // 模組 4：付費層全曲無損頭尾靜音裁切 ＋ 超過 14.5 MB 大檔 24 kHz 單聲道 WAV 預縮快傳
+      // 模組 4：付費層全曲頭尾靜音裁切 ＋ 超過 14.5 MB 大檔 24 kHz 單聲道 WAV 預縮快傳
       async function preparePaidFullTrackAudio(file, localMeta) {
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
         const OfflineCtx = window.OfflineAudioContext || window.webkitOfflineAudioContext;

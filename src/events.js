@@ -1048,6 +1048,13 @@ import { closeOfflineModal } from './main.js';
             syncArcPresetSelect();
           });
         }
+        for(const [btn,platform] of [['chat55','chatgpt'],['gem55','gemini']]){
+          $(btn).onclick=()=>{
+            if(!state.lastResult?.suno_reference)return
+            copyText(buildMaxFidelityRecreationPrompt(state.lastResult,platform),'已複製 '+(platform==='chatgpt'?'ChatGPT':'Gemini')+' 原曲指令')
+          }
+        }
+        $('json55').onclick=()=>$('downloadJsonBtn').click()
         const topCopyBtn = $("sunoPackTopCopyBtn");
         if (topCopyBtn && els.copySunoPackBtn) {
           topCopyBtn.addEventListener("click", () => els.copySunoPackBtn.click());

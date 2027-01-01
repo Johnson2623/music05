@@ -1,3 +1,4 @@
+import { proCues55, observed55, applyManual55 } from './plan51.js';
 import { AUDIO_TOKENS_PER_SEC, API_TIER_OPTIONS } from './config.js';
 import { els, state } from './state.js';
 import { fmtMMSS } from './utils.js';
@@ -223,6 +224,7 @@ function buildAcousticCoordinateSummary() {
         const modelId = ctx?.modelId || state.modelId;
         const scope = ctx?.scope || state.scope;
         const isFree = tierKey === "free_key";
+        const pro55=tierKey==="paid_key"&&ctx?.analysis51?.proDetailVersion===1;
         const clippedInfo = ctx?.analysis51 ? {} : ctx?.clippedInfo || {};
         const usage = ctx?.usageMetadata || null;
         const fromCache = Boolean(ctx?.fromCache);
@@ -240,9 +242,9 @@ function buildAcousticCoordinateSummary() {
         const durSec = Number(out.track_overview.duration_sec) || lm?.durationSec || (clippedInfo.origDurationSec || 0);
         out.track_overview.duration_sec = Math.round(durSec);
         out.track_overview.duration_mmss = out.track_overview.duration_mmss || fmtMMSS(durSec);
-        if (!out.track_overview.estimated_bpm && lm?.estBpm && !(ctx?.analysis51 && lm.tempoConfidence<35)) out.track_overview.estimated_bpm = lm.estBpm;
-        if (!out.track_overview.time_signature && lm?.meter) out.track_overview.time_signature = lm.meter;
-        if (!out.track_overview.estimated_key && lm?.estKey && !(ctx?.analysis51 && lm.keyConfidence<35)) out.track_overview.estimated_key = lm.estKey;
+        if (!out.track_overview.estimated_bpm && lm?.estBpm && !(pro55&&lm.manualTempo) && !(ctx?.analysis51 && lm.tempoConfidence<35)) out.track_overview.estimated_bpm = lm.estBpm;
+        if (!out.track_overview.time_signature && lm?.meter && !(pro55&&lm.manualMeter)) out.track_overview.time_signature = lm.meter;
+        if (!out.track_overview.estimated_key && lm?.estKey && !(pro55&&lm.manualKey) && !(ctx?.analysis51 && lm.keyConfidence<35)) out.track_overview.estimated_key = lm.estKey;
         if (!Array.isArray(out.track_overview.genre_blend)) out.track_overview.genre_blend = [];
 
         // 2. 段落標準化 ＋ SSM 拼貼時間軸校準 ＋ MIR v4 局部變速/轉調/和弦掛載
@@ -301,6 +303,7 @@ function buildAcousticCoordinateSummary() {
             ...(s.emotion_tag_zh ? { emotion_tag_zh: s.emotion_tag_zh } : {}),
             ...(Number.isFinite(Number(s.valence)) ? { valence: Number(s.valence) } : {}),
             ...(s.tension_phase ? { tension_phase: s.tension_phase } : {}),
+            ...(pro55?{observed:observed55(s),...Object.fromEntries(proCues55.filter(k=>s[k]).map(k=>[k,s[k]]))}:{}),
             ...(s.chords_feel ? { chords_feel: s.chords_feel } : {}),
             ...(s.instrument_delta ? { instrument_delta: s.instrument_delta } : {}),
             transition_sfx: s.transition_sfx || "none",
@@ -395,22 +398,23 @@ function buildAcousticCoordinateSummary() {
         }
 
         // 若因截斷缺漏整體情緒欄位，從 curve_points 自動補全
-        if (!out.emotion_arc.climax_mmss && out.sections.length) {
+        if (!pro55 && !out.emotion_arc.climax_mmss && out.sections.length) {
           const pk = out.sections.reduce((b, c) => ((Number(c.energy_level) || 0) > (Number(b.energy_level) || 0) ? c : b), out.sections[0]);
           out.emotion_arc.climax_mmss = pk.start_mmss || "00:00";
         }
-        if (!Number.isFinite(Number(out.emotion_arc.arousal_overall)) && out.emotion_arc.curve_points.length) {
+        if (!pro55 && !Number.isFinite(Number(out.emotion_arc.arousal_overall)) && out.emotion_arc.curve_points.length) {
           out.emotion_arc.arousal_overall = Math.round(out.emotion_arc.curve_points.reduce((a, p) => a + (Number(p.intensity) || 5), 0) / out.emotion_arc.curve_points.length);
         }
-        if (!Number.isFinite(Number(out.emotion_arc.valence_overall)) && out.emotion_arc.curve_points.length) {
+        if (!pro55 && !Number.isFinite(Number(out.emotion_arc.valence_overall)) && out.emotion_arc.curve_points.length) {
           out.emotion_arc.valence_overall = Number((out.emotion_arc.curve_points.reduce((a, p) => a + (Number(p.valence) || 0), 0) / out.emotion_arc.curve_points.length).toFixed(1));
         }
-        if (!out.emotion_arc.overall_mood_en) out.emotion_arc.overall_mood_en = "expressive, dynamic, atmospheric";
-        if (!out.emotion_arc.overall_mood_zh) out.emotion_arc.overall_mood_zh = "情緒層次推進分明（MIR v4 補全）";
-        if (!out.emotion_arc.emotional_turning_point_zh) out.emotion_arc.emotional_turning_point_zh = `全曲張力高峰落於 ${out.emotion_arc.climax_mmss || "中後段"} 附近。`;
+        if (!pro55 && !out.emotion_arc.overall_mood_en) out.emotion_arc.overall_mood_en = "expressive, dynamic, atmospheric";
+        if (!pro55 && !out.emotion_arc.overall_mood_zh) out.emotion_arc.overall_mood_zh = "情緒層次推進分明（MIR v4 補全）";
+        if (!pro55 && !out.emotion_arc.emotional_turning_point_zh) out.emotion_arc.emotional_turning_point_zh = `全曲張力高峰落於 ${out.emotion_arc.climax_mmss || "中後段"} 附近。`;
 
         // 3. 雙引擎衝突仲裁（Gemini vs MIR v4）＋ 深層 DNA 物理補強
         const arbitrationNotes = [];
+
         if (lm) {
           const aiBpm = Number(out.track_overview.estimated_bpm) || 0;
           const dspBpm = Number(lm.estBpm) || 0;
@@ -433,22 +437,33 @@ function buildAcousticCoordinateSummary() {
           }
 
           // 以 0 Token 將 MIR v4 實測物理細節融入 instrumentation（保留 Gemini 聽覺為主、補入物理量化數據）
-          const inst = out.instrumentation;
-          if (lm.chords?.topProgression && !String(inst.harmonic_progression_feel || "").includes(lm.chords.topProgression)) {
-            inst.harmonic_progression_feel = `${inst.harmonic_progression_feel || ""} [MIR v4: ${lm.chords.topProgression} (${lm.chords.topRomanProgression}), ~${lm.chords.harmonicRhythmBeats} beats/chord, A4≈${lm.tuning?.refA4Hz || 440}Hz]`.trim();
+          if(!pro55){
+            const inst = out.instrumentation;
+            if (lm.chords?.topProgression && !String(inst.harmonic_progression_feel || "").includes(lm.chords.topProgression)) {
+              inst.harmonic_progression_feel = `${inst.harmonic_progression_feel || ""} [MIR v4: ${lm.chords.topProgression} (${lm.chords.topRomanProgression}), ~${lm.chords.harmonicRhythmBeats} beats/chord, A4≈${lm.tuning?.refA4Hz || 440}Hz]`.trim();
+            }
+            if (lm.groove?.drumPatternEn && !String(inst.micro_groove_pattern || "").includes("MIR v4")) {
+              inst.micro_groove_pattern = `${inst.micro_groove_pattern || ""} [MIR v4: ${lm.groove.drumPatternEn}, swing ${lm.groove.swingPct}%, stability ${lm.groove.tempoStabilityPct}%, HPSS ${Math.round((lm.hpss?.percussiveRatio || 0) * 100)}% perc]`.trim();
+            }
+            if (lm.vocalMir?.pitchRangeStr && lm.vocalMir.pitchRangeStr !== "-" && !String(inst.vocal_register_shift || "").includes("MIR v4")) {
+              const liftS = lm.vocalMir.chorusPitchLiftSemitones !== null ? `, chorus lift ${lm.vocalMir.chorusPitchLiftSemitones >= 0 ? "+" : ""}${lm.vocalMir.chorusPitchLiftSemitones}st` : "";
+              inst.vocal_register_shift = `${inst.vocal_register_shift || ""} [MIR v4: range ${lm.vocalMir.pitchRangeStr}${liftS}${lm.vocalMir.vibratoRateHz ? `, vib ~${lm.vocalMir.vibratoRateHz}Hz` : ""}]`.trim();
+            }
+            if (sp?.isStereo && !String(inst.mix_depth_layering || "").includes("MIR v4")) {
+              const lw = Math.round((sp.lowStereoWidth ?? sp.stereoWidth) * 100);
+              const mw = Math.round((sp.midStereoWidth ?? sp.stereoWidth) * 100);
+              const hw = Math.round((sp.highStereoWidth ?? sp.stereoWidth) * 100);
+              inst.mix_depth_layering = `${inst.mix_depth_layering || ""} [MIR v4: stereo L/M/H ${lw}%/${mw}%/${hw}%, center focus ${Math.round((sp.vocalCenterFocus || 0.7) * 100)}%, Crest ${lm.crestFactorDb}dB]`.trim();
+            }
           }
-          if (lm.groove?.drumPatternEn && !String(inst.micro_groove_pattern || "").includes("MIR v4")) {
-            inst.micro_groove_pattern = `${inst.micro_groove_pattern || ""} [MIR v4: ${lm.groove.drumPatternEn}, swing ${lm.groove.swingPct}%, stability ${lm.groove.tempoStabilityPct}%, HPSS ${Math.round((lm.hpss?.percussiveRatio || 0) * 100)}% perc]`.trim();
-          }
-          if (lm.vocalMir?.pitchRangeStr && lm.vocalMir.pitchRangeStr !== "-" && !String(inst.vocal_register_shift || "").includes("MIR v4")) {
-            const liftS = lm.vocalMir.chorusPitchLiftSemitones !== null ? `, chorus lift ${lm.vocalMir.chorusPitchLiftSemitones >= 0 ? "+" : ""}${lm.vocalMir.chorusPitchLiftSemitones}st` : "";
-            inst.vocal_register_shift = `${inst.vocal_register_shift || ""} [MIR v4: range ${lm.vocalMir.pitchRangeStr}${liftS}${lm.vocalMir.vibratoRateHz ? `, vib ~${lm.vocalMir.vibratoRateHz}Hz` : ""}]`.trim();
-          }
-          if (sp?.isStereo && !String(inst.mix_depth_layering || "").includes("MIR v4")) {
-            const lw = Math.round((sp.lowStereoWidth ?? sp.stereoWidth) * 100);
-            const mw = Math.round((sp.midStereoWidth ?? sp.stereoWidth) * 100);
-            const hw = Math.round((sp.highStereoWidth ?? sp.stereoWidth) * 100);
-            inst.mix_depth_layering = `${inst.mix_depth_layering || ""} [MIR v4: stereo L/M/H ${lw}%/${mw}%/${hw}%, center focus ${Math.round((sp.vocalCenterFocus || 0.7) * 100)}%, Crest ${lm.crestFactorDb}dB]`.trim();
+        }
+
+        if(pro55){
+          applyManual55(out,lm)
+          if(out.track_overview.instrumental)for(const s of out.sections){
+            s.vocal_presence='instrumental'
+            delete s.vocal_layers_en
+            if(s.observed)s.observed=s.observed.filter(k=>k!=='vocal_layers_en')
           }
         }
 
@@ -472,7 +487,7 @@ function buildAcousticCoordinateSummary() {
             char_or_syllable_count: cnt,
             end_rhyme_vowel_hint: (parts[1] || "-").trim() || "-",
             phrasing_note: (parts[2] || "待確認").trim(),
-            imagery_function_zh: (parts.slice(3).join(" / ") || (parts.length === 1 ? raw : "情境鋪陳")).trim()
+            imagery_function_zh: (parts.slice(3).join(" / ") || (pro55 ? "" : parts.length === 1 ? raw : "情境鋪陳")).trim()
           };
         };
 
@@ -482,9 +497,9 @@ function buildAcousticCoordinateSummary() {
             const normLines = Array.isArray(ss.lines) ? ss.lines.map(parseCompactLine) : [];
             return {
               section_id: ss.section_id || secMatch?.id || `sec_${String(idx + 1).padStart(2, "0")}`,
-              section_label: ss.section_label || secMatch?.label || "Verse",
-              rhyme_scheme: ss.rhyme_scheme || "AABB",
-              syllable_density: ss.syllable_density || "moderate",
+              section_label: ss.section_label || secMatch?.label || (pro55?"":"Verse"),
+              rhyme_scheme: ss.rhyme_scheme || (pro55?"":"AABB"),
+              syllable_density: ss.syllable_density || (pro55?"":"moderate"),
               delivery_feel: ss.delivery_feel || "",
               lines: normLines
             };
@@ -603,7 +618,7 @@ function buildAcousticCoordinateSummary() {
         const montageNote = clippedInfo?.isMontage
           ? `（SSM 智慧精華拼貼：${clippedInfo.segments?.length || 0} 段 ${clippedInfo.totalMontageSec}s／原曲 ${clippedInfo.origDurationSec}s，音訊省 ${clippedInfo.savedPct}%）`
           : clippedInfo?.isSilenceTrimmed
-          ? `（無損裁除頭尾靜音 ${clippedInfo.totalTrimmedSec}s${clippedInfo.wasLargeShrink ? `＋本機 ${clippedInfo.targetSr / 1000}kHz WAV 快傳` : ""}）`
+          ? `（裁除頭尾靜音 ${clippedInfo.totalTrimmedSec}s${clippedInfo.wasLargeShrink ? `＋本機 ${clippedInfo.targetSr / 1000}kHz WAV 快傳` : ""}）`
           : "";
         const streamNote = ctx?.usedStream ? "｜SSE 即時串流" : "";
         const thinkUsedNote = ctx?.thinkingModeUsed ? `｜思考控制：${ctx.thinkingModeUsed}` : "";
@@ -646,11 +661,28 @@ function buildAcousticCoordinateSummary() {
 
         if(ctx?.analysis51){
           const a=out.analysis51={...ctx.analysis51,cached:!!ctx.fromCache}
+          // Keep local estimates separate from observed production cues. Never
+          // fill missing measurements with assumed values or put them in tags.
+          if(pro55&&lm){
+            const local={
+              tempo_confidence:lm.tempoConfidence,key_confidence:lm.keyConfidence,
+              harmonic_rhythm_beats:lm.chords?.harmonicRhythmBeats, tuning_hz:lm.tuning?.refA4Hz,
+              drum_pattern:lm.groove?.drumPatternEn,swing_pct:lm.groove?.swingPct,stability_pct:lm.groove?.tempoStabilityPct,
+              percussive_ratio:lm.hpss?.percussiveRatio,crest_db:lm.crestFactorDb,
+              ...(sp?.isStereo?{stereo_width:sp.stereoWidth,low_width:sp.lowStereoWidth,mid_width:sp.midStereoWidth,high_width:sp.highStereoWidth}:{}),
+              ...(out.track_overview.instrumental?{}:{pitch_range:lm.vocalMir?.pitchRangeStr,chorus_lift_semitones:lm.vocalMir?.chorusPitchLiftSemitones,vibrato_hz:lm.vocalMir?.vibratoRateHz})
+            }
+            a.local_features=Object.fromEntries(observed55(local).map(k=>[k,local[k]]))
+          }
           if(ctx.wasRescued)out._rescueBannerZh="僅保留可解析內容，請核對缺失區塊及本機推估。"
           out.api_tier_context.tier_recommendation_zh='Gemini 5.3 · '+a.mode+' · '+(ctx.fromCache?'本機快取':'詳見分析總覽的範圍及用量')
           out.compliance_and_confidence.quota_budget_note_zh=ctx.fromCache?'本次使用本機快取':(a.metered?'已回報 '+a.usage.totalTokenCount+' tokens':'未回報用量')
-          out.sections.forEach(s=>s.source=a.missing.includes('sections')?'DSP':'Gemini')
-          if(a.missing.includes('sections'))out.sections.forEach(s=>s.dynamic_role='本機推估 · '+(s.dynamic_role||''))
+          const localSections=pro55?!rawSecs.length:a.missing.includes('sections')
+          out.sections.forEach(s=>s.source=localSections?'DSP':'Gemini')
+          if(localSections)out.sections.forEach(s=>{
+            if(pro55)s.observed=[]
+            s.dynamic_role='本機推估 · '+(s.dynamic_role||'')
+          })
           if(out.track_overview.instrumental){
             out.lyric_blueprint={sections_skeleton:[],primary_language:'純音樂'}
             out.track_overview.vocal_gender_and_style='Instrumental'

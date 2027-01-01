@@ -1,3 +1,4 @@
+import {paid55} from './pro55.js'
 import {state,$,els} from './state.js'
 import {copyText,showToast} from './utils.js'
 import {read53,commit53} from './creator.js'
@@ -12,7 +13,7 @@ const tabs={quick:'快速輸出',style:'風格編輯',lyrics:'歌詞配樂',ai:'
 const btn=(k,t,cls='')=>'<button type="button" class="'+cls+'" id="w53'+k+'">'+t+'</button>'
 const field=(k,t)=>'<label>'+t+'<input id="w53'+k+'"></label>'
 const options=a=>a.map(x=>'<option>'+x+'</option>').join('')
-root.innerHTML=`<div class="head54"><div><small>聲譜 STUDIO　/　5.4</small><h3>Suno 智慧創作</h3></div><div id="badge54" role="status"></div></div>
+root.innerHTML=`<div class="head54"><div><small>聲譜 STUDIO　/　5.4.1</small><h3>Suno 智慧創作</h3></div><div id="badge54" role="status"></div></div>
 <nav id="nav54" aria-label="Suno 工具">${Object.entries(tabs).map(([k,t])=>'<button type="button" data-sub54="'+k+'">'+t+'</button>').join('')}</nav>
 <div class="bar5" id="shared54">
 <label>草稿 <select id="w53slot">${options(['A','B','C'])}</select></label>${btn('draft','讀取草稿')+btn('source','讀取原曲')+btn('mixIn','混合原曲樂器')+btn('save','存回所選草稿','primary')+btn('undo','復原上次操作')+btn('backup','下載專案')}
@@ -20,6 +21,13 @@ root.innerHTML=`<div class="head54"><div><small>聲譜 STUDIO　/　5.4</small><
 <p id="protect54" role="status"></p>
 <div id="recover54" hidden>有先前保留的編輯。回復後請核對歌曲來源。 ${btn('recover','取回編輯')+btn('discard','刪除保留內容')}</div>
 <section data-pane54="quick">
+<div id="proCard55" hidden>
+<div class="head54"><strong>Pro 原曲音樂特徵</strong><span id="count55"></span></div>
+<p id="sound55"></p>
+<div class="bar5"><button type="button" id="chat55">複製 ChatGPT 原曲指令</button><button type="button" id="gem55">複製 Gemini 原曲指令</button><button type="button" id="json55">下載分析 JSON</button></div>
+<p class="hint" id="notice55"></p>
+<details><summary>核對逐段音色、律動與轉場</summary><pre id="sections55"></pre></details>
+</div>
 <p class="hint">逐欄複製到 Suno。選擇 A／B／C 只切換目標，按讀取後才會換稿。要交給對話 AI，請到「AI 創作」套用四欄快照。</p>
 <details><summary>比較三份草稿</summary><pre id="w53compare"></pre></details>
 <div id="quickHost54"></div>
@@ -95,6 +103,12 @@ function read(mode){
  const d=read53(slot()),t=report?.track_overview||{},s=report?.suno_export||{},m=report?.instrumentation||{}
  const instruments=(m.core_instruments||[]).map(x=>x?.name_en||x?.name_zh).filter(Boolean).join(', ')
  const src={genre:t.genre_primary,mood:report?.emotion_arc?.overall_mood_en,tempo:t.estimated_bpm,meter:t.time_signature?.split('（')[0],key:t.estimated_key?.split('（')[0],voice:t.instrumental?'Instrumental':t.vocal_gender_and_style,instruments,drums:m.percussion_groove,mix:m.mix_and_space_impression,title:/^Untitled MIR Blueprint$/i.test(s.title_for_suno)?'':s.title_for_suno,style:s.style_short||s.style_long,exclude:s.exclude_styles,words:s.metatag_template}
+ if(paid55(report)&&mode==='source'){
+  const r=report.suno_reference,x=r.track,p=r.production
+  Object.assign(src,{genre:x.genre_primary,mood:r.emotion.overall_mood_en,tempo:x.estimated_bpm,meter:x.time_signature,key:x.estimated_key,
+    voice:x.instrumental?'Instrumental':x.vocal_gender_and_style,instruments:r.instruments.map(i=>i.name_en||i.name_zh).join(', '),
+    drums:p.percussion_groove||p.micro_groove_pattern,mix:p.mix_and_space_impression,style:s.style_long,limit:'900'})
+ }
  const obj=mode==='source'?src:{...d,title:d.title53,extra:d.style,style:d.styles,duration:d.length}
  if(mode==='mixIn'){
   if(!instruments)return showToast('此報告沒有樂器資料')

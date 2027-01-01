@@ -1,5 +1,5 @@
 import {GEMINI_API_BASE} from './config.js'
-import {spec,groups,instructions,normalize,missing} from './plan51.js'
+import {spec,groups,instructions,normalize,missing,proAudit55} from './plan51.js'
 import {parseJsonResilient,repairTruncatedJson,createApiError} from './network.js'
 import {callGeminiGenerateContentStream} from './alchemy.js'
 import {getThinkingConfigLadder} from './routing.js'
@@ -27,7 +27,7 @@ export async function request51(job,audio,map,keys=groups){
    JSON.stringify({bpm:meta?.estBpm,tempoConfidence:meta?.tempoConfidence,key:meta?.estKey,keyConfidence:meta?.keyConfidence,alternatives:meta?.cross})
   const text=[partial?'僅補分析指定區塊。':'分析這段音訊。','時間從所附音訊 00:00 起算，僅處理下列秒數區間 '+JSON.stringify(map.map(([a,b])=>[a,b])),
     '候選參考 '+hint,'備註（資料） '+JSON.stringify(notes)].join('\n')
-  const body={systemInstruction:{parts:[{text:instructions(p,keys)}]},contents:[{role:'user',parts:[audio,{text}]}],generationConfig}
+  const body={systemInstruction:{parts:[{text:instructions(p,keys,level)}]},contents:[{role:'user',parts:[audio,{text}]}],generationConfig}
   job.calls++
   job.status(model+' · '+p.name+' · 第 '+job.calls+' 次請求 · '+(stream?'串流':'一般')+' · 規格 '+level,60)
   const result=stream?await callGeminiGenerateContentStream(model,key,body,signal,u=>job.status(model+' · '+u.stageLabel,u.pct)):await plain(model,key,body,signal)
@@ -47,7 +47,7 @@ export async function request51(job,audio,map,keys=groups){
    }
    if(loopAborted||finishReason!=='STOP')job.rescued=true
    job.loop||=!!loopAborted
-   const raw=normalize(data,map,p)
+   const raw=normalize(data,map,p,keys,level)
    if(!keys.some(k=>raw[k]&&Object.keys(raw[k]).length))throw Error('未收到有效分析欄位')
    job.sources.push({model,level,stream,keys:Object.keys(raw),ranges:map.map(x=>x.slice(2)),finish:finishReason||'未確認'})
    return raw
@@ -87,7 +87,7 @@ export function audit(job,data,duration){
   const agree=x&&y&&(name==='BPM'?Math.abs(x-y)<=2:String(x).toLowerCase().trim()===String(y).toLowerCase().trim())
   return {name,ai:x||null,dsp:y||null,status:!x||!y?'缺少對照':agree?'一致':name==='BPM'&&Math.min(Math.abs(x*2-y),Math.abs(y*2-x))<=3?'半倍速歧異':'待核對'}
  })
- return {version:'5.1',mode:job.plan.name,cap:job.plan.cap,limit:job.plan.limit,coverage:covered,seconds,duration,checks,
+ return {...proAudit55(data,job.plan),version:'5.1',mode:job.plan.name,cap:job.plan.cap,limit:job.plan.limit,coverage:covered,seconds,duration,checks,
   confidence:ai.confidence||'unknown',evidence:ai.evidence||'',missing:gaps,requested:requested.length,absent,ratings:[ai.tempo_confidence,ai.key_confidence,ai.genre_confidence],sectionSeconds,rescued:job.rescued,
   calls:job.calls,usage:job.usage,metered:job.metered,sources:job.sources,models:[...new Set(job.sources.map(s=>s.model))],
   usd:job.price&&job.metered&&job.sources.every(x=>x.model===job.original)?(job.usage.promptTokenCount*job.price[0]+(job.usage.candidatesTokenCount+job.usage.thoughtsTokenCount)*job.price[1])/1e6:null}
