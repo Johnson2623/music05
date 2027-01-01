@@ -1,0 +1,191 @@
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>聲譜 Studio 5.0 · 操作手冊</title><style>
+body{max-width:840px;margin:auto;padding:4vw;font:16px/1.85 system-ui;color:#173c40;background:#fffdf8;overflow-wrap:anywhere}h1,h3{line-height:1.4}h3{font-size:1.45em;border-top:2px solid #32756a;padding-top:1em}a{color:#11635f;display:block;padding:4px}nav,.manual-box,pre{background:#f1f5ee;padding:1em;border-radius:12px;margin:1em 0}.warn{background:#fff0dc}pre{white-space:pre-wrap}ul,ol{padding-left:1.5em}li{margin-bottom:.6em}table{border-collapse:collapse;width:100%}td,th{padding:6px;border:1px solid #abb} .table-wrap{overflow:auto}@media print{section{break-before:page}h3,h4{break-after:avoid}body{font-size:11pt;padding:0}}
+</style><h1>聲譜 Studio 5.0 · 操作手冊</h1><a href="#creator">直接開始 30 秒配樂練習 ↓</a><nav><a href="#start">一、聲譜 Studio 5.0 快速上手</a><a href="#tier">二、步驟 1 &amp; 2：Gemini API Key 三層分流、音檔上傳與切片</a><a href="#dsp">三、本機深度聲學引擎（DSP）、試聽播放器與免 Key 分析樂曲彈窗</a><a href="#suno">四、Suno AI 專區：三種歌詞模式、快捷段落標籤與 NotebookLM 素材本</a><a href="#fidelity">五、高保真還原測試套件（端對端三環節實測閉環）</a><a href="#faq">六、原曲配樂特徵、手機操作技巧與常見問題排解</a><a href="#creator">七、AI 智慧創作中心</a></nav><!-- 第 1 章：快速上手 -->
+        <section class="manual-sec" id="start">
+          <h3>一、聲譜 Studio 5.0 快速上手</h3>
+          <div class="manual-box suno"><strong>第一次創作</strong><p>關閉手冊，按「AI 智慧創作中心」，選擇方向並填入主題。挑選演唱方式，核對 Styles 與 Lyrics，最後按「匯出三版 JSON」。第 7 章有 30 秒配樂練習。</p></div>
+          <div class="manual-box"><strong>V4 音樂分析</strong>
+          <p>本機選取音樂或 MP4 後，按「分析總覽」查看整曲 LUFS、最大瞬時與短時響度、響度範圍、速度及調性交叉檢查。MP4 僅在本機分析音軌。點開和弦時間軸即可按秒數回聽。</p>
+          <p>專業模式 → 準確率校準 → 批次分析與標註匯入。可一次選取多首歌，依序在本機處理。只有提供已核對答案時才會寫入標註庫。</p></div>
+          <div class="manual-box ok">
+            <strong>簡易模式 · 選檔、試聽與匯出</strong>
+            <ol>
+              <li>將音檔拖到唱片區或按選擇音檔。預設為本機離線分析，切換 API 層級請按「分析設定」。</li>
+              <li>點波形跳轉，拖曳波形建立 A–B 選區，再按循環選區。用 ＋ 和 − 縮放，播放列可變速與跳轉。聚焦波形後可按左右鍵移動五秒。</li>
+              <li>按「分析總覽」核對結果，或從「樂器與編曲」、「Suno 提示詞」、「原曲配樂特徵」切換工作區。只有分析報告的範例不含音訊，無法播放。</li>
+            </ol>
+            <strong>專業模式 · 先校正聲學資料，再編輯分界</strong>
+            <p>拖曳橙色分界，或聚焦後按左右鍵微調一秒。可復原最近 20 次分界調整。變更會同步到時間軸與 JSON、CSV，原音檔保持不變。重新分析或套用校正前請先儲存快照。選區至少五秒可設為 AI 切片，需另按分析才會送出。</p>
+          </div>
+          <p>想使用進階歌詞工具，請看第 4 章。需要比對分析結果，請看第 5 章。第 6 章介紹原曲配樂特徵，第 7 章示範在創作中心同步試聽。</p>
+        </section>
+
+        <!-- 第 2 章：API 層級與選檔 -->
+        <section class="manual-sec" id="tier">
+          <h3>二、步驟 1 &amp; 2：Gemini API Key 三層分流、音檔上傳與切片</h3>
+          <ol>
+            <li><strong>沒有 Gemini API Key（青灰｜本機免費）</strong>：所有解碼、FFT 光譜、BPM、24 調性與段落切分皆於瀏覽器離線執行，音檔不會上傳外部；選檔後步驟 2 下方會顯示導引提示，點「<strong>免 Key 網頁版 AI 分析／離線微調</strong>」即可打包貼給網頁版 Gemini／ChatGPT 免費深度分析樂曲。</li>
+            <li><strong>有 Gemini API 免費 Key（琥珀｜0 增 Token 強化模式）</strong>：支援 <code>gemini-4-hydrogen（推薦）</code> 與 <code>gemini-3.5-flash-lite（省額度備援）</code>；內建 <strong>6 大省 Token 與提質強化</strong>：① <strong>免費層極瘦身 Schema</strong>（省 ~2,000 輸出 tokens，固定與衍生欄位由瀏覽器 0 Token 重建）；② <strong>SSM 智慧精華拼貼</strong>（依重複群組自動去重複副歌與頭尾靜音，音訊省 50–65% Token 卻涵蓋全曲不重複段）；③ <strong>DSP4 單行指紋＋分工指令</strong>；④ <strong>思考額度鎖定（<code>thinkingBudget: 512</code>）＋降溫 0.2＋自動相容重試</strong>；⑤ <strong>Gemini＋MIR v4 雙引擎後處理融合</strong>；⑥ <strong>本機指紋快取（重按 0 Token 秒回、免冷卻）與送前 Token 預估護盾</strong>。</li>
+            <li><strong>有 Gemini API 付費 Key（翠綠｜Pro 串流 0 增 Token 強化）</strong>：解鎖 <code>gemini-4-carbon</code>／<code>gemini-4-neon</code>／<code>gemini-3.1-pro-preview</code>／<code>gemini-3.8-flash</code> 完整模型，並內建 <strong>7 大 0 增 Token 升級</strong>：① <strong>Pro 深度瘦身 Schema（等量置換）</strong>，砍除制式與衍生欄位（瀏覽器 0 Token 重建），將省出額度全數轉投資<strong>逐段和弦色彩、逐段樂器進出差分、細部唱腔技法與母帶殘響質感</strong>；② <strong>依模型動態思考上限（768–2048）＋低溫 0.25</strong> 防思考爆表；③ <strong>DSP4 單行指紋＋異常錨點引導（FOCUS）</strong>；④ <strong>全曲頭尾靜音無損裁切＋&gt;14.5 MB 大檔 24 kHz WAV 快傳</strong>；⑤ <strong>SSE 即時串流進度回報</strong>；⑥ <strong>Files API 連結 30 分鐘重用＋前綴穩定化（最大化 Implicit Caching 命中）</strong>；⑦ <strong>MIR v4 曲目複雜度智慧路由推薦</strong>。</li>
+          </ol>
+          <div class="manual-box warn">
+            <strong>隱私、通道與切片原則</strong>
+            <ul>
+              <li><strong>金鑰安全</strong>：勾選記住後，Gemini API Key 會儲存在本機瀏覽器 <code>IndexedDB</code>（可取消勾選記住或隨時點「清除」），並直接連線至 Google 官方 <code>generativelanguage.googleapis.com</code>。</li>
+              <li><strong>自動通道分流</strong>：原始檔約 <strong>14.5 MB 以下</strong>走 <code>inlineData</code>（Base64 直傳）；<strong>超過 14.5 MB</strong> 自動改走 <code>Gemini Files API</code>（上限約 2 GB），勾選「分析完自動刪除暫存檔」會在完成後自動清理雲端暫存。</li>
+              <li><strong>重點段落／副歌切片</strong>：長曲或高密度 RAP 建議改選「重點段落／副歌切片」並勾選「本機 16 kHz 單聲道 WAV 實際裁切後上傳」，可大幅減少 Token 消耗並避免 <code>MAX_TOKENS</code> 截斷。</li>
+            </ul>
+          </div>
+        </section>
+
+        <!-- 第 3 章：本機 DSP 分析、試聽與離線工具 -->
+        <section class="manual-sec" id="dsp">
+          <h3>三、本機深度聲學引擎（DSP）、試聽播放器與免 Key 分析樂曲彈窗</h3>
+          <ul>
+            <li><strong>本機 MIR v4 深度聲學引擎（零 API 費用 · 內嵌 Web Worker 多執行緒不卡頓）</strong>：選檔後立即於背景執行 <strong>HPSS 諧波／打擊音軌分離</strong>、<strong>A4 調音校正＋Viterbi 真實和弦進行追蹤</strong>、<strong>中置人聲＋YIN 音高／音域／顫音／副歌音高跳升與真實樂句切分</strong>、<strong>DP 節拍追蹤＋16 分音符微律動矩陣與速度穩定度</strong>、<strong>樂器家族音色指紋＋低中高三頻段立體聲寬度</strong>、以及 <strong>SSM 全曲自相似重複副歌／獨奏辨識</strong>，並直接灌入 Suno、AI 影音配樂與最高程度還原 Prompt。</li>
+            <li><strong>逐段局部變速與轉調偵測</strong>：對自動切分出的各段落獨立檢查局部 BPM 與局部調性，若偵測到古典多樂章變速或最後副歌升調，會在「總覽時間軸」與「樂器與歌詞音樂架構」頁顯示橘色標記膠囊。</li>
+            <li><strong>互動試聽與一鍵設切片</strong>：點擊能量波形條或總覽表格的 <code>▶ 00:00–00:22</code> 可立刻跳轉播放並高亮目前段落；點「<strong>設為切片</strong>」會自動把該段起訖秒數填入步驟 2 切片欄位。</li>
+            <li><strong>無 Key 離線偏好微調（免 Key 彈窗內）</strong>：點步驟 2 的「<strong>免 Key 網頁版 AI 分析／離線微調</strong>」，可手動指定目標語言、人聲類型偏好與曲風傾向，按「<strong>套用設定並秒速更新離線分析</strong>」直接沿用 DSP 快取（免重解碼），自動關閉視窗並刷新第 3 區提示詞。</li>
+            <li><strong>匯出分析樂曲指令／匯入 JSON／匯出 CSV</strong>：步驟 1 右上角與第 3 區標題列皆提供「<strong>上傳 .json 分析檔</strong>」（匯入新檔時會自動清除舊音檔、試聽播放器、本機 DSP 數據與舊回測紀錄，避免新舊曲目混檔）；點步驟 2「<strong>免 Key 網頁版 AI 分析／離線微調</strong>」則可開啟彈窗使用「<strong>一鍵打包：請網頁版 AI 幫忙分析這首歌</strong>」與「<strong>把 Gemini／ChatGPT 算好的分析整段貼回來</strong>」；結果區上方亦提供「<strong>複製AI生成Suno音樂指令包</strong>」、「<strong>匯出CSV檔</strong>」、「<strong>下載 .json</strong>」與「<strong>複製完整 .json</strong>」。</li>
+          </ul>
+        </section>
+
+        <!-- 第 4 章：Suno AI 專區、現成歌詞配樂與 NotebookLM 素材本 -->
+        <section class="manual-sec" id="suno">
+          <h3>四、Suno AI 專區：三種歌詞模式、快捷段落標籤與 NotebookLM 素材本</h3>
+          <div class="manual-box suno">
+            <strong>頂部「三種歌詞來源模式」切換</strong>
+            <ol>
+              <li><strong>1. AI 原創寫詞（預設）</strong>：依上傳曲的音樂架構與你的「作詞靈感素材本」，讓 ChatGPT／Gemini 產出原創歌詞、Suno v6 <code>Styles</code>、<code>Exclude Styles</code>、模型與滑桿參數。支援設定改編幅度（忠實致敬／跨界換皮／靈魂借用）、敘事視角（POV）、<strong>情緒轉折（A → B，含 5 大類快速帶入選單）</strong>、Styles 動態走向句、反陳腔濫調禁用詞表（已移除「治癒」，可自由增刪），以及單曲／Extend／A-B-C 三版本平行變奏。</li>
+              <li><strong>2. 鎖定現成歌詞（逐字不改）</strong>：當你已寫好定稿歌詞，切換此模式會自動隱藏衝突的寫詞欄位（素材本、主題、視角、禁用詞表），改以「<strong>100% 逐字鎖定鐵律</strong>」打包——禁止 AI 改動任何一字，只沿用原曲音樂分析配出 <code>Styles</code>、<code>Exclude Styles</code> 與段落動態標籤；自動偵測現成歌詞語系（華語／台語／英／韓／日），就算原曲是純樂器也會自動轉為人聲編曲並移除擋人聲的排除詞。</li>
+              <li><strong>3. 將現成歌詞輕修後使更合拍</strong>：保留 85% 以上原詞與金句，僅針對嚴重搶拍、高音閉口母音或台語入聲倒字做極小幅度對拍建議，並於結果附上「原句 → 建議對拍句」對照表由作者決定取捨。</li>
+            </ol>
+            <p style="margin-top:4px;font-size:0.82rem;"><strong>預設勾選、右上角雙捷徑與語系防呆</strong>：指令包底部的 4 項附加選項（<code>Styles</code> 尾端加動態走向句、1:1 封面＋16:9 縮圖 Prompt、MV 分鏡＋短影音建議、緊湊壓縮 JSON）<strong>內定皆為空白（未勾選）</strong>；卡片右上角提供「<strong>複製指令包</strong>」（免滑到底即可複製）與「<strong>重置本輪主題／轉折</strong>」（兩段防誤觸確認，4 秒內再按一次才清空）。若參考音檔為純樂器／自然環境音（語系為 <code>None</code>）但處於自動對齊模式，系統會自動依素材本或新歌主題推斷目標語言，避免輸出 <code>目標語言：None</code>。</p>
+          </div>
+          <h4>現成歌詞設定與快捷段落標籤（模式 2／3 專屬）</h4>
+          <ul>
+            <li><strong>歌名與人聲聲線覆寫（v52-r12 擴充至 26 種聲線）</strong>：可自訂「這首歌的歌名」與「演唱人聲覆寫」——除了基礎流行男女聲／對唱／說唱，已新增 <strong>10 種 Suno 常用特色聲線</strong>（氣聲耳語、靈魂藍調、城市流行、假音轉音、沙啞搖滾、低沉敘事、史詩大合唱、電音聲碼器、口白朗誦、戲曲／歌劇）、<strong>5 種福音／敬拜詩班與齊唱</strong>（黑人福音詩班、現代敬拜領唱、傳統聖詩四部合唱、福音靈魂男女對唱、會眾齊唱感）與 <strong>5 種高辨識度福音／敬拜獨唱</strong>（南美／黑人福音女聲爆發獨唱、午夜禱告女聲獨唱、泥土福音男聲獨唱、敬拜現場男聲獨唱、大教堂聖詩獨唱），當原曲是純樂器或想更換演唱聲線時特別實用。</li>
+            <li><strong>貼字與檔案匯入</strong>：可直接貼上歌詞或匯入 <code>.txt</code> / <code>.md</code> / <code>.docx</code> 歌詞檔（自動帶入檔名為歌名），即時顯示字元數、行數、段落數與是否超過 2,800 字元 <code>Extend</code> 門檻；內容會自動暫存於瀏覽器 <code>IndexedDB</code>。</li>
+            <li><strong>快捷標籤列與 8 套曲風音樂架構模板</strong>：歌詞框上方提供 8 套常用段落音樂架構下拉選單、「<strong>將樂曲加長到3.5分</strong>」、「<strong>Part 1 / Part 2 Extend</strong>」與各段落標籤一鍵插入，整理完即可複製指令包交給 ChatGPT／Gemini 精細配出 Suno v6 <code>Styles</code> 與動態標籤。</li>
+          </ul>
+          <h4>Suno 常用段落標籤速查表（Metatags｜亦可在「現成歌詞區」上方一鍵插入）</h4>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>段落角色</th><th>常用標籤寫法</th><th>用途／避坑提醒</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><strong>開場</strong></td><td><code>[Intro | soft ambient opening]</code></td><td>鋪氛圍與定調性；純過門不唱字可留空</td></tr>
+                <tr><td><strong>主歌</strong></td><td><code>[Verse 1 | intimate vocal]</code></td><td>敘事與具體物件；<code>Verse 2</code> 建議加編曲推進</td></tr>
+                <tr><td><strong>導歌</strong></td><td><code>[Pre-Chorus | rising tension]</code></td><td>拉高音區或節奏密度，替副歌蓄力</td></tr>
+                <tr><td><strong>副歌</strong></td><td><code>[Chorus | full band lift]</code></td><td>核心 Hook 與情緒釋放點（注意拼法是 Chorus）</td></tr>
+                <tr><td><strong>橋段</strong></td><td><code>[Bridge | drums drop out]</code></td><td>抽鼓、轉和弦或換視角，製造對比</td></tr>
+                <tr><td><strong>間奏／獨奏</strong></td><td><code>[Instrumental Solo]</code> / <code>[Interlude]</code></td><td>留給樂器表現空間，勿塞長段歌詞</td></tr>
+                <tr><td><strong>最終副歌</strong></td><td><code>[Final Chorus | emotional peak]</code></td><td>全曲最高張力收束，可搭升調或疊和聲</td></tr>
+                <tr><td><strong>尾奏與結尾</strong></td><td><code>[Outro | fade out]</code> / <code>[End]</code></td><td>收斂淡出；<code>[End]</code> 放最末行助於俐落收尾</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <h4>短歌詞撐到 3.5 分鐘：兩段式 Extend 接力檢查清單</h4>
+          <div class="manual-box ok">
+            <ul>
+              <li><strong>單次硬撐容易偏短或鬼打牆</strong>：短歌詞建議改用「<strong>兩段式 Extend</strong>」：Part 1（約 <code>1:45–2:00</code>，尾端<strong>不放</strong> <code>[End]</code>），再用 Extend 接 Part 2（補器樂獨奏、橋段、重複副歌與 <code>[End]</code>，拉到約 <code>3:30</code>）。</li>
+              <li><strong>用器樂段與慢速延音撐時間</strong>：可點現成歌詞區上方的「<strong>將樂曲加長到3.5分</strong>」一鍵補入 <code>[Intro]</code>、<code>[Instrumental Solo]</code>、<code>[Interlude]</code> 與 <code>[Outro]</code>；並於 <code>Styles</code> 加上 <code>slow tempo, spacious arrangement, long sustained vowels</code> 讓每句留白更舒展。</li>
+              <li><strong>避開踩雷</strong>：不要在歌詞框寫「唱 3 分鐘」；若尾段開始走調或重複，提早切回 <code>[Outro]</code>＋<code>[End]</code> 再用 Extend 修補更省額度。</li>
+            </ul>
+          </div>
+          <h4>作詞靈感素材本（常駐嚴格溯源 ＋ 單輪整合 ＋ 雙軌附件）</h4>
+          <ul>
+            <li><strong>常駐嚴格溯源模式與開合狀態記憶</strong>：已內定鎖定啟用並精簡版面——歌詞中的具體物件、場景細節、核心觀點與語氣詞彙，至少 <strong>70% 以上</strong>直接取材或轉化自勾選的文字卡／附件卡（<code>[S1]</code> 等來源對照表僅列於 <code>(F)</code> 自檢區，嚴禁寫入 <code>Lyrics</code>）。素材本的展開／收合狀態亦會自動記憶於瀏覽器 <code>IndexedDB</code>，重整頁面後維持你的習慣。</li>
+            <li><strong>預設單輪整合（免兩輪來回）</strong>：把文字貼上或匯入檔案並勾選後，直接點下方「<strong>交給 ChatGPT / Gemini 生成 Suno v6 指令包</strong>」即可（已預設勾選「<strong>單輪整合煉金</strong>」），AI 會在同一輪回覆先輸出 <code>(0) 素材快速煉金摘要</code>（具體感官畫面、副歌 Hook 候選與情緒轉折），緊接著直接產出 <code>(A)–(F)</code> 完整 Suno v6 詞曲方案；就算忘按「新增至素材本」，點複製指令包時也會自動收編文字。</li>
+            <li><strong>小檔瀏覽器直讀 ＋ 大檔／PDF 自動轉「📎 外部附件卡」</strong>：手動貼上文字、小 <code>.txt</code> / <code>.md</code>（≤100 KB，內建 UTF-8／Big5 防亂碼解碼）與小 <code>.docx</code>（≤250 KB）由瀏覽器離線直接讀成<strong>文字卡</strong>（0 上傳）；<code>.pdf</code>、超大檔或無法解析的 Word 檔 0 秒轉成輕量<strong>「📎 外部附件卡」</strong>，並在生成指令包上方顯示「待夾帶實體檔案核對清單」。</li>
+            <li><strong>進階/可選填：素材精煉工坊（10項 Suno 修改方向或體檢建議 隨機產生歌詞/指定歌詞＋不覆蓋現成歌詞）</strong>（預設收合、選用展開）：提供 10 項修改方向與體檢建議下拉選單；「<strong>網頁版 AI 調整結果輸出格式：</strong>」預設為「<strong>1. 純文字好讀版</strong>」（亦可切換 JSON 或雙段版），點選「<strong>複製煉金 Prompt（交給網頁版 AI）</strong>」貼給 ChatGPT／Gemini 即可免 JSON <strong>直接產生完整歌詞</strong>與調整摘要。勾選「<strong>已有調整結果時，將上方內容視為「修改指令」迭代修訂目前結果（不勾則放棄目前這份已經產出的結果，回到原始素材「砍掉重練」）</strong>」可在現有結果上局部微調，取消勾選則放棄舊稿、回到原始素材從頭重練；完成後點「<strong>貼回網頁版調整結果（JSON／純文字）</strong>」即可解析並一鍵下載 <code>.txt</code>、複製歌詞或帶入「現成歌詞配樂區」。</li>
+          </ul>
+        </section>
+
+        <!-- 第 5 章：高保真還原 Prompt 與 Suno 成品回測實驗室 -->
+        <section class="manual-sec" id="fidelity">
+          <h3>五、高保真還原測試套件（端對端三環節實測閉環）</h3>
+          <p>位於「Suno AI 專區」下方「<strong>測試上傳樂曲的分析與還原能力</strong>」卡片，專為實測「上傳原曲 → Gemini／本機 DSP → ChatGPT／Gemini → Suno v6」整條管線的還原極限而設計（全程版權安全：零真實藝人名、不抄寫原詞）。</p>
+          <div class="manual-box ok">
+            <strong>完整端對端測試 4 步驟（v41 全面升級）</strong>
+            <ol>
+              <li><strong>高訊噪比全息藍圖 ＋ 5 維度衝突仲裁</strong>：自動去冗餘並融合 Gemini Pro 專欄（逐段和弦／樂器進出差分／細部唱腔／母帶殘響）與 MIR v4 實測（HPSS、16 格鼓組、YIN 音域樂句、SSM 曲式），透過 <strong>5 維度衝突仲裁＋零矛盾詞彙檢核</strong>與前端<strong>預編譯前 160 字元黃金權重骨幹＋動態 Exclude</strong>，杜絕標籤稀釋與詞彙打架。</li>
+              <li><strong>三軌策略（Track A / B / C）＋ 支援本頁 SSE 一鍵直出</strong>：可切換「雙平台通用／ChatGPT／Gemini」複製貼去外部 AI，或直接點擊「<strong>⚡ 用 API Key 本頁直出還原包</strong>」以 SSE 串流在本頁產出 <strong>Track A（濃縮鎖定）／Track B（全景細節）／Track C（結構動態）</strong>、Exclude 與 Lyrics（可選勾選帶入現成歌詞），並單鍵「<strong>送入回測 R1</strong>」。</li>
+              <li><strong>進入 Suno 歸因測試</strong>：鎖定 <code>v6</code> 與 <code>Variety = 0</code>，含詞曲可先開 <code>Instrumental ON</code> 測純編曲音色，再關 <code>OFF</code> 放入 Lyrics 跑 Track A／B／C 對照。</li>
+              <li><strong>8 維度 MIR v4 深度雷達回測 ＋ 多輪追蹤 ＋ 最小差分 Diff Patch</strong>：將 Suno MP3／WAV 上傳至「<strong>Suno 成品回測實驗室</strong>」（0 費用），除原曲 (A) vs Suno (B) 試聽與 6 頻段差值外，升級為 <strong>8 維度 0–100 雷達</strong>（新增 <strong>HPSS 打擊織度、16 格鼓組矩陣與搖擺、YIN 音域與副歌跳升</strong>），自動記錄 <code>R1 → R2 → R3</code> 收斂軌跡，並產出含 <code>[-] → [+]</code> 精準補丁與滑桿建議的下一輪 Diff Patch。</li>
+            </ol>
+          </div>
+        </section>
+
+        <!-- 第 6 章：AI 影音配樂、手機操作與排錯 -->
+        <section class="manual-sec" id="faq">
+          <h3>六、原曲配樂特徵、手機操作技巧與常見問題排解</h3>
+          <div class="manual-box deevid">
+            <strong>原曲配樂特徵（DeeVid 等工具適用）</strong>
+            <p>所有標籤皆已自動清除中括號與多餘符號，提供「純淨風格標籤（逗號串）」、「曲風與情緒」、「樂器與人聲」、「速度／拍號／調性」、「單框整合英文提示詞」、「負面排除標籤」及「分欄段落指令塊」，皆可單鍵複製並依畫面節奏貼入影音配樂平台。</p>
+          </div>
+          <h4>手機（iPhone／Android）順手操作建議</h4>
+          <ul>
+            <li><strong>頂部與分頁橫向滑動</strong>：最上列「<code>? 操作手冊</code> ＋ 暖沙／星夜／高對比」、結果區的 5 個彩色分頁與手冊章節列在窄螢幕下可流暢橫向滑動，不跑版、不擠壓文字；收合時的「<strong>展開工作區 ↓</strong>」在手機上會自動延伸為滿寬按鈕方便單手點擊。</li>
+            <li><strong>本機檔案匯入</strong>：iOS Safari 可從「檔案」App 直接選取 MP3 / M4A / WAV 音檔與 <code>.txt</code> / <code>.docx</code> / <code>.pdf</code> 歌詞素材。</li>
+            <li><strong>單手快速操作與防誤觸</strong>：在「Suno AI 專區」右上角可直接點「<strong>複製指令包</strong>」免滑到底；「<strong>重置本輪主題／轉折</strong>」採 4 秒兩段確認防誤刪；素材本收合後會自動記住狀態，大幅節省手機畫面空間。</li>
+            <li><strong>資料保存與備份</strong>：所有偏好設定、素材本與現成歌詞皆自動儲存在瀏覽器 <code>IndexedDB</code>；若素材很多建議定期使用「匯出素材本 .json」或「下載 .json」備份。</li>
+          </ul>
+          <h4>常見問題與錯誤排解</h4>
+          <ul>
+            <li><strong>重整（Reload）後第 3 區畫面收合看不見？</strong>：這是預設的收合省空間狀態。只要點選步驟 2 下方的「<strong>展開工作區 ↓</strong>」按鍵（或頂部「3 結果與匯出」）即可立刻展開；要匯入舊檔則直接點步驟 1 右上角「<strong>上傳 .json 分析檔</strong>」。先前儲存的設定、素材本與現成歌詞都保留在本機不會遺失。</li>
+            <li><strong>HTTP 429（配額或速率超限）</strong>：免費層每日請求額度（RPD）通常於太平洋時間午夜重置（台灣冬季約 16:00、夏季約 15:00）。請等待冷卻結束、改選 <code>gemini-3.5-flash-lite</code>，或開啟「重點段落切片」。</li>
+            <li><strong>HTTP 401 / 403（金鑰權限錯誤）</strong>：確認貼上的 <code>AIza...</code> 金鑰前後無多餘空白、Google AI Studio 專案已啟用 Generative Language API，且未設定封鎖目前網址的 HTTP Referrer 限制。</li>
+            <li><strong>HTTP 404（找不到模型）</strong>：若選到付費層模型但實際使用免費專案 Key，請改切「2. 有 Gemini API 免費 Key」並使用 <code>gemini-4-hydrogen</code>。</li>
+            <li><strong>The specified schema produces a constraint that has too many states for serving（v52-r8 已修正）</strong>：與音檔切片長短（如只選 5 秒）無關，而是舊版付費層 Pro Schema 狀態數過多觸發 API 限制。v52-r8 起已精簡 <code>PAID_TIER_PRO_SCHEMA</code>（移除多餘 <code>propertyOrdering</code>、欄位描述與 <code>maxItems</code>），並內建三階自動降級梯隊（<code>pro_lean</code> → <code>paid_compact</code> → <code>json_mime_only</code>），避免再次報錯。</li>
+            <li><strong>finishReason: MAX_TOKENS（防截斷與 0 Token 自動救援）</strong>：v40 已將免費／付費層輸出天花板放寬至 <strong>16,384 / 32,768 tokens</strong>（只算實耗、不增費用），並以 <code>thinkingLevel: LOW</code> 鎖住思考、合併重複情緒陣列、採單行管線歌詞音樂架構與 Suno 優先順序；若極端長曲仍觸及尾端截斷或重複迴圈，系統會自動啟用 <strong>SSE 迴圈熔斷＋0 Token JSON 救援引擎＋MIR v4 補全</strong>，直接呈現完整可用的結果不浪費額度。</li>
+            <li><strong>GitHub Pages 更新後畫面還是舊版</strong>：因瀏覽器快取，請按 <code>Ctrl+Shift+R</code>（Mac 為 <code>Cmd+Shift+R</code>）強制重新整理，或在手機上關閉分頁後重新開啟網址。</li>
+          </ul>
+        </section>
+        <section class="manual-sec" id="creator">
+          <h3>七、AI 智慧創作中心</h3>
+          <p>從上方「AI 智慧創作中心」進入。第一次使用可直接選 A、B 或 C，無須音檔或 API Key。想用自己的歌曲當參考，先在「音軌分析」完成分析。</p>
+          <div class="manual-box ok">
+            <strong>試做一段 30 秒的影片配樂</strong>
+            <ol>
+              <li>選「C　電影配樂」。如果這一版已有草稿，先按「匯出三版 JSON」備份。以下練習會修改目前版本。</li>
+              <li>速度填 96，演唱選 Instrumental。主題填「清晨從室內走向海邊」，在「段落與編曲」輸入下面三行。</li>
+            </ol>
+            <pre>Intro 4 felt piano
+Build 4 add strings
+Outro 4 soft landing</pre>
+            <p>每行依序是段落名稱、小節數和選填的樂器或動態指示。4/4 拍的 12 小節共 48 拍，96 BPM 下預估 30 秒。若顯示其他長度，檢查是否保留了舊段落。實際生成長度可能不同。</p>
+            <p>在「畫面與音樂提示」填入下面三行，再核對最下方的完整指令。若只有文字腳本，也可先完成這一步。</p>
+            <pre>0 室內微光，鋼琴進入
+10 推門見海，加入弦樂
+20 遠景停留，漸弱收尾</pre>
+          </div>
+          <h4>1　設定目標與切換版本</h4>
+          <p>「原曲分析」顯示目前報告。按「帶入速度與調性」會將可用數值寫入目前版本。若速度待確認，原有目標速度會保留。編輯目標不會更改分析報告。</p>
+          <p>A 木吉他民謠、B 流行樂團、C 電影配樂各有一份文字草稿。切換按鈕可續編，按鈕名稱代表初始風格。換歌不會建立新草稿。速度可填 30 至 300 BPM，調性可填 G major 或 A minor。</p>
+          <div class="manual-box"><strong>從原曲選取特徵</strong>
+<p>先分析音檔或載入範例，開啟「原曲配樂特徵」，按「將分析結果帶入創作中心 →」。選擇 A、B 或 C，逐項勾選曲風、情緒、樂器、BPM、調性或編曲。待確認的資料無法勾選。核對預覽後按「確認帶入」。</p>
+<p>曲風、情緒和樂器會寫入各自的參考欄，可自行清空。請檢查原有曲風與樂器是否衝突。手動鎖定的 Styles 仍會保留，按「恢復自動組合」才會重新產生。編曲會取代目標段落，以目標 BPM 和 4/4 拍估算小節。請重新核對歌詞和時間點。原曲報告與其他版本保持不變。</p></div>
+<h4>2　讓歌詞對上段落</h4>
+          <ol>
+            <li>選有演唱的版本。直接貼入「歌詞」，或按「讀取 Suno 專區歌詞」複製該區文字。若已有內容，確認後會取代目前版本的歌詞。</li>
+            <li>標籤單獨佔一行。例如編曲寫 <code>Verse 8 intimate</code>，歌詞寫 <code>[Verse]</code>，下一行起填主歌。<code>[Chorus]</code> 配對 <code>Chorus 8 full band</code>。名稱要一致，大小寫可不同。重複兩次副歌時，請準備兩組標籤與歌詞。</li>
+            <li>保留原編曲時，手動補齊缺少的段落。要以歌詞順序為準，按「依歌詞標籤排列」。<strong>確認後會移除沒有對應標籤的段落</strong>，請視需要補回前奏與間奏。</li>
+            <li>查看 Lyrics 下方提示。未配對的歌詞仍在草稿中，輸出會略過。若非空歌詞行數超過小節數，可增加小節或調整分行。Instrumental 會略過全部歌詞，仍輸出編曲標籤。</li>
+          </ol>
+          <h4>3　送往 Suno 或取得 Gemini 建議</h4>
+          <p>Styles 自動組合曲風、主題、速度、調性與演唱。直接修改後顯示「手動鎖定」，此時更改速度也不會更新 Styles。先複製想保留的修改，再按「恢復自動組合」重建。</p>
+          <p>在 Suno 的自訂創作介面，依序貼入「複製 Styles」、「複製 Lyrics」及「複製排除風格」的內容。若平台沒有排除欄，可略過。請自行核對平台字數限制並啟動生成。工作站不會自動提交。</p>
+          <p>按「複製完整指令」可交給其他文字工具。使用「Gemini 配樂建議」前，先到「分析設定」選模型並填入金鑰。核對完整指令後再確認送出，其中可能包含歌詞和畫面描述。此按鈕只傳送指令文字，可能計費。修改草稿前請先保存需要的回覆，編輯時舊建議會清除。</p>
+          <h4>4　同步試聽與畫面標記</h4>
+          <p>在「影音配樂」分別載入影片和試配音樂。用影片控制列播放、暫停或跳轉，兩者從零秒對齊。預設影片靜音，可手動開啟原聲比較。三版共用本次載入的媒體，各自保存時間點。</p>
+          <p>暫停於轉場處，按「＋ 標記播放位置」，在秒數後補上事件。每行一筆，使用遞增秒數，例如一分半填 <code>90</code>。若標記重複或超出長度，請調整時間或小節數。時長提示只供規劃，試聽不會剪輯或輸出混音影片。</p>
+          <div class="manual-box warn"><strong>5　保存、換機與排錯</strong>
+          <ul>
+            <li>確認底部出現「已存於本機」。草稿依瀏覽器及網頁位置保存。搬移 HTML、清除網站資料或關閉無痕視窗前，先匯出三版 JSON。重新開啟需再次選取影音檔。</li>
+            <li>創作備份包含三版文字、提示詞與已保存建議，不含影音檔或 API Key。分享前請檢查歌詞及私人內容。此版沒有一鍵還原功能，可用文字編輯器開啟備份，將 words、form、cues 分別貼回歌詞、編曲及畫面提示欄。請勿將它當作原曲分析 JSON 匯入。</li>
+            <li>若無法播放，先確認瀏覽器支援檔案編碼。若 Gemini 未回應，檢查模型、網路及額度，或改用「複製完整指令」。</li>
+          </ul></div>
+        </section>
+      </html>

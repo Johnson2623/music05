@@ -79,7 +79,7 @@
     </nav>
 
     <!-- 1. API Key 層級與設定 -->
-<nav id="quickTabs" class="reviewRow" aria-label="工作區"><button data-view="input">音軌</button><button data-view="overview">總覽</button><button data-view="music">樂器</button><button data-view="suno">Suno</button><button data-view="deevid">配樂</button><button id="create5">創作中心</button><button id="simpleView" aria-expanded="false">分析設定</button></nav>
+<nav id="quickTabs" class="reviewRow" aria-label="工作區"><button data-view="input">音軌分析</button><button data-view="overview">分析總覽</button><button data-view="music">樂器與編曲</button><button data-view="suno">Suno 提示詞</button><button data-view="deevid">原曲配樂特徵</button><button id="create5">AI 智慧創作中心</button><button id="simpleView" aria-expanded="false">分析設定</button></nav>
 
     <section hidden id="stepCard1" class="card role-tier" data-tier-style="no_key">
       <div class="card-title">
@@ -173,7 +173,7 @@
 #reviewBox summary{cursor:pointer;font-weight:bold;padding:10px 0}
 @media(max-width:600px){.reviewRow button,.tab-btn{min-height:44px}#quickTabs{position:sticky;top:0;z-index:10;background:var(--card,#fff);padding:5px;display:flex;gap:4px}#quickTabs button{flex:1;padding:6px 3px;font-size:13px}#resultsSection{scroll-margin-top:62px}}
 </style>
-<div class="reviewRow"><strong id="scanNote" role="status">選檔後自動在本機檢查音訊</strong><button id="stopScan" type="button" class="hidden">取消分析</button></div>
+<div class="reviewRow"><strong id="scanNote" role="status">選範例檔後自動在本機使用範例音訊檔案做後續詞曲創作練習,節省Api Key費用</strong><button id="stopScan" type="button" class="hidden">取消分析</button></div>
 <details id="calibration"><summary>準確率校準 · 10 組 Demo 參考</summary>
 <p class="hint">Demo 是風格範例，請只在有對應音檔時引用。標註會保存檔名與特徵，不儲存音訊。每首歌的留一驗證會排除自己的標註。</p>
 <details><summary>批次分析與標註匯入</summary>
@@ -207,7 +207,7 @@
         <div class="dz-main">從一首歌開始</div>
         <div class="dz-sub">探索節拍、調性與段落，製作 Suno 和影音配樂提示詞。</div>
         <div class="pick"><b>＋　選擇音檔</b><span>或拖曳至此</span></div>
-        <div class="formats">MP3　 WAV　 M4A　 FLAC　 OGG　 AAC　 MP4</div>
+        <div class="formats">MP3　 WAV　 M4A　 FLAC　 OGG　 AAC</div>
       </div>
 
       <!--deck-->
@@ -303,10 +303,10 @@
       </div>
 
       <div class="tabs" role="tablist">
-        <button type="button" class="tab-btn" data-tab="suno"><span class="tab-dot"></span>Suno AI 專區</button>
-        <button type="button" class="tab-btn active" data-tab="overview"><span class="tab-dot"></span>總覽與情緒曲線</button>
-        <button type="button" class="tab-btn" data-tab="music"><span class="tab-dot"></span>樂器與歌詞音樂架構</button>
-        <button type="button" class="tab-btn" data-tab="deevid"><span class="tab-dot"></span>AI 影音配樂專區</button>
+        <button type="button" class="tab-btn" data-tab="suno"><span class="tab-dot"></span>Suno 提示詞</button>
+        <button type="button" class="tab-btn active" data-tab="overview"><span class="tab-dot"></span>分析總覽</button>
+        <button type="button" class="tab-btn" data-tab="music"><span class="tab-dot"></span>樂器與編曲</button>
+        <button type="button" class="tab-btn" data-tab="deevid"><span class="tab-dot"></span>原曲配樂特徵</button>
         <button type="button" class="tab-btn" data-tab="raw"><span class="tab-dot"></span>這次怎麼分析的</button>
       </div>
 
@@ -750,8 +750,8 @@
     <div class="manual-dialog">
       <div class="manual-head">
         <div class="manual-head-left">
-          <h2 id="manualModalTitle">AI 歌曲分析與雙平台提示詞工作站 · 完整操作手冊</h2>
-          <span class="hint">v52-r50 · 支援電腦與手機（iPhone／Android）· 頁面展開／收合 ＋ 本機離線 DSP ＋ Gemini API ＋ 現成歌詞配樂 ＋ 高保真回測</span>
+          <h2 id="manualModalTitle">聲譜 Studio 5.0 · 操作手冊</h2>
+          <span class="hint">原曲分析、Suno 創作、影音試配與備份</span>
         </div>
         <div class="manual-head-actions">
           <button type="button" id="copyManualBtn" class="sm soft-accent">複製手冊全文</button>
@@ -767,75 +767,28 @@
         <button type="button" class="manual-tab-btn" data-manual-tab="suno">4. Suno 與現成歌詞</button>
         <button type="button" class="manual-tab-btn" data-manual-tab="fidelity">5. 高保真還原回測</button>
         <button type="button" class="manual-tab-btn" data-manual-tab="faq">6. 影音配樂與排錯</button>
+        <button type="button" class="manual-tab-btn" data-manual-tab="creator">7. 創作中心</button>
       </div>
 
       <div id="manualBody" class="manual-body">
         <!-- 第 1 章：快速上手 -->
         <section class="manual-sec" data-manual-sec="start">
           <h3>一、聲譜 Studio 5.0 快速上手</h3>
+          <div class="manual-box suno"><strong>第一次創作</strong><p>關閉手冊，按「AI 智慧創作中心」，選擇方向並填入主題。挑選演唱方式，核對 Styles 與 Lyrics，最後按「匯出三版 JSON」。第 7 章有 30 秒配樂練習。</p></div>
           <div class="manual-box"><strong>V4 音樂分析</strong>
-          <p>本機選取音樂或 MP4 後，按總覽查看整曲 LUFS、最大瞬時與短時響度、響度範圍、速度及調性交叉檢查。MP4 僅在本機分析音軌。點開和弦時間軸即可按秒數回聽。</p>
+          <p>本機選取音樂或 MP4 後，按「分析總覽」查看整曲 LUFS、最大瞬時與短時響度、響度範圍、速度及調性交叉檢查。MP4 僅在本機分析音軌。點開和弦時間軸即可按秒數回聽。</p>
           <p>專業模式 → 準確率校準 → 批次分析與標註匯入。可一次選取多首歌，依序在本機處理。只有提供已核對答案時才會寫入標註庫。</p></div>
           <div class="manual-box ok">
             <strong>簡易模式 · 選檔、試聽與匯出</strong>
             <ol>
               <li>將音檔拖到唱片區或按選擇音檔。預設為本機離線分析，切換 API 層級請按「分析設定」。</li>
               <li>點波形跳轉，拖曳波形建立 A–B 選區，再按循環選區。用 ＋ 和 − 縮放，播放列可變速與跳轉。聚焦波形後可按左右鍵移動五秒。</li>
-              <li>按總覽核對結果，或從樂器、Suno、配樂切換工作區。只有分析報告的範例不含音訊，無法播放。</li>
+              <li>按「分析總覽」核對結果，或從「樂器與編曲」、「Suno 提示詞」、「原曲配樂特徵」切換工作區。只有分析報告的範例不含音訊，無法播放。</li>
             </ol>
             <strong>專業模式 · 先校正聲學資料，再編輯分界</strong>
             <p>拖曳橙色分界，或聚焦後按左右鍵微調一秒。可復原最近 20 次分界調整。變更會同步到時間軸與 JSON、CSV，原音檔保持不變。重新分析或套用校正前請先儲存快照。選區至少五秒可設為 AI 切片，需另按分析才會送出。</p>
           </div>
-          <div class="manual-box suno">
-            <strong>⚡ 快速出歌捷徑：「3. 歌曲分析結果與雙平台提示詞」→「Suno AI 專區」→「測試上傳樂曲的分析與還原能力」</strong>
-            <ul>
-              <li><strong>快速得出樂曲創作結果</strong>：載入 <code>.json</code> 分析檔或完成音檔分析後，進入第 3 區「<strong>Suno AI 專區</strong>」並捲至「<strong>測試上傳樂曲的分析與還原能力</strong>」卡片。</li>
-              <li><strong>一鍵直達 Suno v6</strong>：系統已自動將分析數據轉譯為高訊噪比還原指令與預編譯黃金權重骨幹（支援勾選直接帶入你的現成歌詞），只要一鍵複製貼給 ChatGPT／Gemini，或點「<strong>⚡ 用 API Key 本頁直出還原包</strong>」，即可<strong>快速產出 Track A／B／C 的 <code>Styles</code>、<code>Exclude Styles</code> 與 <code>Lyrics</code></strong>，立刻貼進 Suno 生成成品。</li>
-            </ul>
-          </div>
-          <p>本工作站為純前端單檔網頁工具（無後端伺服器），除上述現成 <code>.json</code> 快速創作流程外，亦支援上傳任何參考歌曲拆解速度（BPM）、24 調性、段落時間軸、情緒起伏、樂器編制、歌詞格律音樂架構，並轉換為 <strong>Suno v6</strong> 與 <strong>AI 影音配樂</strong>可直接貼上的提示詞。</p>
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr><th>你的使用目標</th><th>建議操作路徑</th><th>費用／需不需要 Key</th></tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td><strong>剛重整頁面，想先展開檢視或編輯歌詞／素材</strong></td>
-                  <td>重整後第 3 區預設為收合狀態，直接點步驟 2 下方的「<strong>展開工作區 ↓</strong>」按鍵（或頂部「3 結果與匯出」）即可展開；若要載入以前下載的舊檔，直接點步驟 1 右上角「<strong>上傳 .json 分析檔</strong>」即可秒還原</td>
-                  <td>0 元（免先上傳音檔）</td>
-                </tr>
-                <tr>
-                  <td><strong>零成本快速分析樂曲</strong></td>
-                  <td>選「1. 沒有 Gemini API Key」→ 上傳音檔（本機 DSP 秒算並自動展開第 3 區）→ 可直接使用離線結果，或點步驟 2「<strong>免 Key 網頁版 AI 分析／離線微調</strong>」打包貼給網頁版 ChatGPT／Gemini 再貼回整段回覆</td>
-                  <td>0 元（免 API Key）</td>
-                </tr>
-                <tr>
-                  <td><strong>有參考曲，想讓 AI 寫新詞做新歌</strong></td>
-                  <td>完成分析 → 進「Suno AI 專區」選「<strong>1. AI 原創寫詞</strong>」→（選用）在「作詞靈感素材本」貼入筆記／檔案，或展開「<strong>素材精煉工坊</strong>」微調 → 複製 Suno v6 指令包貼給 ChatGPT／Gemini</td>
-                  <td>視第 1 步所選層級</td>
-                </tr>
-                <tr>
-                  <td><strong>我已經寫好現成歌詞，只想套原曲風格譜曲</strong></td>
-                  <td>完成分析 → 進「Suno AI 專區」選「<strong>2. 鎖定現成歌詞（逐字不改）</strong>」或「<strong>3. 將現成歌詞輕修後使更合拍</strong>」→ 貼上歌詞並可套用快捷標籤／音樂架構 → 複製指令包交給 AI 配標與產出曲風</td>
-                  <td>0 元（免費整理段落）</td>
-                </tr>
-                <tr>
-                  <td><strong>實測原曲分析與 Suno 還原極限</strong></td>
-                  <td>完成分析 → 進「Suno AI 專區」捲至「<strong>最高程度還原 Prompt</strong>」→ 複製貼給 AI 產出 Track A/B Styles 送進 Suno → 把 Suno 音檔上傳至「<strong>Suno 成品回測實驗室</strong>」打分並產出二輪修補 Patch</td>
-                  <td>回測打分 0 元</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-          <div class="manual-box">
-            <strong>頂部導覽、頁面展開／收合與色彩主題說明</strong>
-            <ul>
-              <li><strong>操作手冊按鍵（最上列「暖沙」左側）</strong>：點擊「<code>? 操作手冊</code>」可隨時開啟本手冊，支援 6 大章節分頁切換、「複製手冊全文」，按 <code>Esc</code> 或點擊視窗外側即可關閉。</li>
-              <li><strong>色彩主題切換（右上角）</strong>：提供「<strong>暖沙</strong>（日間護眼預設）」、「<strong>星夜</strong>（深色專注模式）」與「<strong>高對比</strong>（清晰強化）」，切換後自動記憶於本機。</li>
-              <li><strong>頁面展開與收合切換</strong>：每次重新整理（Reload）後，第 3 區結果儀表板預設維持收合，並在步驟 2 下方顯示「<strong>展開工作區 ↓</strong>」按鍵；點選後即可展開並自動捲動定位。展開狀態下，第 3 區右上角提供「<strong>▴ 收合頁面</strong>」按鍵可隨時收合；一旦上傳分析音檔、匯入 JSON 或載入範例，系統會自動展開並隱藏展開列。</li>
-            </ul>
-          </div>
+          <p>想使用進階歌詞工具，請看第 4 章。需要比對分析結果，請看第 5 章。第 6 章介紹原曲配樂特徵，第 7 章示範在創作中心同步試聽。</p>
         </section>
 
         <!-- 第 2 章：API 層級與選檔 -->
@@ -938,9 +891,9 @@
 
         <!-- 第 6 章：AI 影音配樂、手機操作與排錯 -->
         <section class="manual-sec" data-manual-sec="faq">
-          <h3>六、AI 影音配樂專區、手機操作技巧與常見問題排解</h3>
+          <h3>六、原曲配樂特徵、手機操作技巧與常見問題排解</h3>
           <div class="manual-box deevid">
-            <strong>AI 影音配樂專區（DeeVid 等工具適用）</strong>
+            <strong>原曲配樂特徵（DeeVid 等工具適用）</strong>
             <p>所有標籤皆已自動清除中括號與多餘符號，提供「純淨風格標籤（逗號串）」、「曲風與情緒」、「樂器與人聲」、「速度／拍號／調性」、「單框整合英文提示詞」、「負面排除標籤」及「分欄段落指令塊」，皆可單鍵複製並依畫面節奏貼入影音配樂平台。</p>
           </div>
           <h4>手機（iPhone／Android）順手操作建議</h4>
@@ -960,6 +913,51 @@
             <li><strong>finishReason: MAX_TOKENS（防截斷與 0 Token 自動救援）</strong>：v40 已將免費／付費層輸出天花板放寬至 <strong>16,384 / 32,768 tokens</strong>（只算實耗、不增費用），並以 <code>thinkingLevel: LOW</code> 鎖住思考、合併重複情緒陣列、採單行管線歌詞音樂架構與 Suno 優先順序；若極端長曲仍觸及尾端截斷或重複迴圈，系統會自動啟用 <strong>SSE 迴圈熔斷＋0 Token JSON 救援引擎＋MIR v4 補全</strong>，直接呈現完整可用的結果不浪費額度。</li>
             <li><strong>GitHub Pages 更新後畫面還是舊版</strong>：因瀏覽器快取，請按 <code>Ctrl+Shift+R</code>（Mac 為 <code>Cmd+Shift+R</code>）強制重新整理，或在手機上關閉分頁後重新開啟網址。</li>
           </ul>
+        </section>
+        <section class="manual-sec" data-manual-sec="creator">
+          <h3>七、AI 智慧創作中心</h3>
+          <p>從上方「AI 智慧創作中心」進入。第一次使用可直接選 A、B 或 C，無須音檔或 API Key。想用自己的歌曲當參考，先在「音軌分析」完成分析。</p>
+          <div class="manual-box ok">
+            <strong>試做一段 30 秒的影片配樂</strong>
+            <ol>
+              <li>選「C　電影配樂」。如果這一版已有草稿，先按「匯出三版 JSON」備份。以下練習會修改目前版本。</li>
+              <li>速度填 96，演唱選 Instrumental。主題填「清晨從室內走向海邊」，在「段落與編曲」輸入下面三行。</li>
+            </ol>
+            <pre>Intro 4 felt piano
+Build 4 add strings
+Outro 4 soft landing</pre>
+            <p>每行依序是段落名稱、小節數和選填的樂器或動態指示。4/4 拍的 12 小節共 48 拍，96 BPM 下預估 30 秒。若顯示其他長度，檢查是否保留了舊段落。實際生成長度可能不同。</p>
+            <p>在「畫面與音樂提示」填入下面三行，再核對最下方的完整指令。若只有文字腳本，也可先完成這一步。</p>
+            <pre>0 室內微光，鋼琴進入
+10 推門見海，加入弦樂
+20 遠景停留，漸弱收尾</pre>
+          </div>
+          <h4>1　設定目標與切換版本</h4>
+          <p>「原曲分析」顯示目前報告。按「帶入速度與調性」會將可用數值寫入目前版本。若速度待確認，原有目標速度會保留。編輯目標不會更改分析報告。</p>
+          <p>A 木吉他民謠、B 流行樂團、C 電影配樂各有一份文字草稿。切換按鈕可續編，按鈕名稱代表初始風格。換歌不會建立新草稿。速度可填 30 至 300 BPM，調性可填 G major 或 A minor。</p>
+          <div class="manual-box"><strong>從原曲選取特徵</strong>
+<p>先分析音檔或載入範例，開啟「原曲配樂特徵」，按「將分析結果帶入創作中心 →」。選擇 A、B 或 C，逐項勾選曲風、情緒、樂器、BPM、調性或編曲。待確認的資料無法勾選。核對預覽後按「確認帶入」。</p>
+<p>曲風、情緒和樂器會寫入各自的參考欄，可自行清空。請檢查原有曲風與樂器是否衝突。手動鎖定的 Styles 仍會保留，按「恢復自動組合」才會重新產生。編曲會取代目標段落，以目標 BPM 和 4/4 拍估算小節。請重新核對歌詞和時間點。原曲報告與其他版本保持不變。</p></div>
+<h4>2　讓歌詞對上段落</h4>
+          <ol>
+            <li>選有演唱的版本。直接貼入「歌詞」，或按「讀取 Suno 專區歌詞」複製該區文字。若已有內容，確認後會取代目前版本的歌詞。</li>
+            <li>標籤單獨佔一行。例如編曲寫 <code>Verse 8 intimate</code>，歌詞寫 <code>[Verse]</code>，下一行起填主歌。<code>[Chorus]</code> 配對 <code>Chorus 8 full band</code>。名稱要一致，大小寫可不同。重複兩次副歌時，請準備兩組標籤與歌詞。</li>
+            <li>保留原編曲時，手動補齊缺少的段落。要以歌詞順序為準，按「依歌詞標籤排列」。<strong>確認後會移除沒有對應標籤的段落</strong>，請視需要補回前奏與間奏。</li>
+            <li>查看 Lyrics 下方提示。未配對的歌詞仍在草稿中，輸出會略過。若非空歌詞行數超過小節數，可增加小節或調整分行。Instrumental 會略過全部歌詞，仍輸出編曲標籤。</li>
+          </ol>
+          <h4>3　送往 Suno 或取得 Gemini 建議</h4>
+          <p>Styles 自動組合曲風、主題、速度、調性與演唱。直接修改後顯示「手動鎖定」，此時更改速度也不會更新 Styles。先複製想保留的修改，再按「恢復自動組合」重建。</p>
+          <p>在 Suno 的自訂創作介面，依序貼入「複製 Styles」、「複製 Lyrics」及「複製排除風格」的內容。若平台沒有排除欄，可略過。請自行核對平台字數限制並啟動生成。工作站不會自動提交。</p>
+          <p>按「複製完整指令」可交給其他文字工具。使用「Gemini 配樂建議」前，先到「分析設定」選模型並填入金鑰。核對完整指令後再確認送出，其中可能包含歌詞和畫面描述。此按鈕只傳送指令文字，可能計費。修改草稿前請先保存需要的回覆，編輯時舊建議會清除。</p>
+          <h4>4　同步試聽與畫面標記</h4>
+          <p>在「影音配樂」分別載入影片和試配音樂。用影片控制列播放、暫停或跳轉，兩者從零秒對齊。預設影片靜音，可手動開啟原聲比較。三版共用本次載入的媒體，各自保存時間點。</p>
+          <p>暫停於轉場處，按「＋ 標記播放位置」，在秒數後補上事件。每行一筆，使用遞增秒數，例如一分半填 <code>90</code>。若標記重複或超出長度，請調整時間或小節數。時長提示只供規劃，試聽不會剪輯或輸出混音影片。</p>
+          <div class="manual-box warn"><strong>5　保存、換機與排錯</strong>
+          <ul>
+            <li>確認底部出現「已存於本機」。草稿依瀏覽器及網頁位置保存。搬移 HTML、清除網站資料或關閉無痕視窗前，先匯出三版 JSON。重新開啟需再次選取影音檔。</li>
+            <li>創作備份包含三版文字、提示詞與已保存建議，不含影音檔或 API Key。分享前請檢查歌詞及私人內容。此版沒有一鍵還原功能，可用文字編輯器開啟備份，將 words、form、cues 分別貼回歌詞、編曲及畫面提示欄。請勿將它當作原曲分析 JSON 匯入。</li>
+            <li>若無法播放，先確認瀏覽器支援檔案編碼。若 Gemini 未回應，檢查模型、網路及額度，或改用「複製完整指令」。</li>
+          </ul></div>
         </section>
       </div>
 

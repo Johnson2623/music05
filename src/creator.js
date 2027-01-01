@@ -5,13 +5,14 @@ box.id='composer'
 box.hidden=true
 $('quickTabs').after(box)
 box.innerHTML=`
-<header><div><small>STUDIO 05　/　CREATE</small><h2>AI 智慧創作中心</h2></div><button id="close5">收合 ↑</button></header>
+<header><div><small>STUDIO 05　/　CREATE</small><h2>AI 智慧創作中心</h2></div><div><button id="guide5">創作教學</button> <button id="close5">收合 ↑</button></div></header>
 <div class="ref5"><b>原曲分析 · 唯讀</b>　<span id="ref5"></span> <button id="take5">帶入速度與調性</button></div>
 <div class="bar5"><button data-slot="0">A　木吉他民謠</button><button data-slot="1">B　流行樂團</button><button data-slot="2">C　電影配樂</button></div>
 <div class="split5"><div>
 <h3>01　目標創作</h3>
 <label>主題與情緒走向<input data-f="idea" placeholder="例如 清晨出發，從孤獨走向希望"></label>
 <div class="pair5"><label>速度 BPM<input data-f="tempo" type="number" min="30" max="300"></label><label>調性<input data-f="key"></label></div>
+<label>參考曲風<input data-f="genre"></label><div class="pair5"><label>參考情緒<input data-f="mood"></label><label>參考樂器<input data-f="instruments"></label></div>
 <label>曲風與樂器<input data-f="style"></label>
 <div class="pair5"><label>演唱<select data-f="voice"><option>Soft lead vocal</option><option>Powerful lead vocal</option><option>Duet</option><option>Instrumental</option></select></label><label>排除風格<input data-f="exclude"></label></div>
 <label>段落與編曲 · 每行一段，填寫名稱、小節和指示<textarea rows="5" data-f="form"></textarea></label>
@@ -45,6 +46,7 @@ try{
  const saved=JSON.parse(localStorage.getItem(storage))
  if(saved?.length===3&&drafts.every((d,i)=>Object.keys(d).every(k=>typeof saved[i]?.[k]==='string'||k==='custom'&&saved[i]?.[k]===null))) drafts=saved
 }catch{}
+for(const d of drafts)for(const k of ['genre','mood','instruments'])if(typeof d[k]!=='string')d[k]=''
 let index=0
 try{index=[0,1,2].includes(+localStorage.getItem(storage+'.active'))?+localStorage.getItem(storage+'.active'):0}catch{}
 const current=()=>drafts[index]
@@ -79,7 +81,7 @@ function compose(d){
  if(!valid)warning.push('速度請填 30–300')
  if(!parts.length)warning.push('請加入編曲段落')
  const seconds=valid?Math.round(parts.reduce((s,p)=>s+p.bars,0)*240/d.tempo):0
- const styles=d.custom??[d.style,d.idea,valid?d.tempo+' BPM':'',d.key,d.voice].filter(Boolean).join(', ')
+ const styles=d.custom??[d.genre,d.mood,d.instruments,d.style,d.idea,valid?d.tempo+' BPM':'',d.key,d.voice].filter(Boolean).join(', ')
  if(styles.length>1000)warning.push('Styles 偏長，請確認平台限制')
  if(inst&&d.words.trim())warning.push('純配樂已保留草稿並略過歌詞')
  const lyrics=parts.map(p=>{
@@ -204,3 +206,68 @@ $('ai5').onclick=async()=>{
  finally{button.disabled=false;button.textContent='Gemini 配樂建議'}
 }
 document.addEventListener('studio-report',refresh)
+$('guide5').onclick=()=>{
+ $('openManualBtn').click()
+ const tab=document.querySelector('[data-manual-tab="creator"]')
+ tab.click()
+ tab.focus()
+}
+
+const chooser=document.createElement('dialog')
+chooser.id='import5'
+chooser.setAttribute('aria-labelledby','importTitle5')
+chooser.innerHTML=`<h2 id="importTitle5">選取原曲特徵</h2>
+<label>目標草稿 <select id="dest5"><option>A</option><option>B</option><option>C</option></select></label>
+<p>只取代勾選欄位，並清除該版舊的 Gemini 建議。歌詞、畫面標記和手動 Styles 保留。</p>
+<div id="options5"></div><p id="warn5" role="status"></p>
+<div class="bar5"><button id="cancel5">取消</button><button class="primary" id="apply5">確認帶入</button></div>`
+document.body.append(chooser)
+const clean5=x=>typeof x==='string'&&!/待確認|unknown|unspecified|不確定|^N\/A$/i.test(x)?x.replace(/\s+/g,' ').trim():''
+const list5=x=>Array.isArray(x)?x:[]
+function showTransfer(report){
+ const r=report.track_overview||{},arc=report.emotion_arc||{}
+ const values={
+  genre:clean5(r.genre_primary),mood:clean5(arc.overall_mood_en)||clean5(arc.overall_mood_zh),
+  instruments:[...new Set(list5(report.instrumentation?.core_instruments).map(i=>clean5(i?.name_en)||clean5(i?.name_zh)||clean5(i)).filter(Boolean))].join(', '),
+  tempo:r.estimated_bpm>=30&&r.estimated_bpm<=300?String(+r.estimated_bpm):'',
+  key:clean5(r.estimated_key).split('（')[0],form:''
+ }
+ const sections=list5(report.sections).filter(s=>clean5(s?.label)&&s.end_sec>s.start_sec)
+ const dest=$('dest5'),root=$('options5'),checks={}
+ dest.selectedIndex=index
+ root.replaceChildren()
+ for(const [k,title] of Object.entries({genre:'曲風',mood:'情緒',instruments:'樂器',tempo:'速度 BPM',key:'調性',form:'編曲段落 · 4/4 估算'})){
+  const label=document.createElement('label'),input=document.createElement('input'),span=document.createElement('span')
+  input.type='checkbox';input.value=k;checks[k]=input
+  span.textContent=values[k]||'資料不足或待確認'
+  label.append(input,title,span);root.append(label)
+  input.disabled=!values[k]
+  input.onchange=preview
+ }
+ function preview(){
+  const d=drafts[dest.selectedIndex],bpm=+(checks.tempo.checked?values.tempo:d.tempo)
+  const lines=sections.map(s=>{
+   const bars=Math.max(1,Math.round((s.end_sec-s.start_sec)*bpm/240))
+   const name=clean5(s.label).replace(/ (\d+)(?= |$)/g,' #$1')
+   return bars>256?'':[name,bars,clean5(s.arrangement_shift)||clean5(s.dynamic_role)].join(' ').trim()
+  })
+  values.form=bpm>=30&&bpm<=300&&lines.every(Boolean)?lines.join('\n'):''
+  checks.form.disabled=!values.form
+  if(!values.form)checks.form.checked=false
+  checks.form.nextElementSibling.textContent=values.form||'請確認速度、段落時間與長度'
+  $('warn5').textContent=[d.custom!==null?'Styles 已手動鎖定，帶入後可恢復自動組合。':'',checks.form.checked?'將取代原編曲，請核對歌詞配對。':''].join(' ')
+  $('apply5').disabled=!Object.values(checks).some(c=>c.checked)
+ }
+ dest.onchange=preview
+ $('cancel5').onclick=()=>chooser.close()
+ $('apply5').onclick=()=>{
+  if(report!==state.lastResult){chooser.close();return alert('原曲報告已更新，請重新選取')}
+  index=dest.selectedIndex
+  edit(Object.fromEntries(Object.entries(values).filter(([k])=>checks[k].checked&&!checks[k].disabled)))
+  chooser.close();$('create5').click()
+ }
+ preview();chooser.showModal();chooser.scrollTop=0
+}
+document.addEventListener('click',e=>{
+ if(e.target.id==='transfer5'&&state.lastResult)showTransfer(state.lastResult)
+})

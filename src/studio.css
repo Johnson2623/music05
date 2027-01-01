@@ -152,3 +152,16 @@ body.loaded .toast{bottom:calc(94px + env(safe-area-inset-bottom));width:max-con
 #composer pre{white-space:pre-wrap;overflow-wrap:anywhere}
 #composer .bar5 span{font-size:12px;color:var(--text-muted)}
 @media(max-width:760px){.split5{grid-template-columns:100%;gap:0}#composer .bar5 label{flex-basis:100%}}
+.manual-sec pre{white-space:pre-wrap;overflow-wrap:anywhere;padding:12px;background:var(--bg-soft);border-radius:8px}.manual-sec{overflow-wrap:anywhere}
+#import5{width:min(580px,94vw);max-height:85dvh;padding:22px;border:1px solid var(--border);border-radius:18px;background:var(--bg-card);color:var(--text-primary)}
+#import5::backdrop{background:#09232899}
+#import5 h2{margin-top:0}
+#import5 p,#options5 span{font-size:14px;line-height:1.6}
+#options5 label{display:block;padding:10px;border-top:1px solid var(--border);cursor:pointer}
+#options5 input{width:18px;height:18px;vertical-align:middle;margin-right:9px}
+#options5 span{display:block;white-space:pre-wrap;overflow-wrap:anywhere;margin-left:27px;font-weight:400}
+#options5 label:has(:checked){background:var(--bg-soft)}
+#import5 .bar5{position:sticky;bottom:0;background:var(--bg-card);padding:8px;justify-content:flex-end}
+#transfer5{margin:0 0 12px}
+body #quickTabs{overflow-x:auto;flex-wrap:nowrap}
+body #quickTabs button{flex:none;white-space:nowrap;padding-inline:10px}

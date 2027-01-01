@@ -396,6 +396,7 @@ import { renderBenchmarkLabHtml } from './benchmark.js';
         const cueBlocks = Array.isArray(dv.structure_cue_blocks) ? dv.structure_cue_blocks : [];
         const pureTagIdx = registerCopy((dv.pure_style_tags || []).join(", "));
         $("tab-deevid").innerHTML = `
+          <button id="transfer5" class="primary">將分析結果帶入創作中心 →</button>
           <div class="deevid-usage-note" role="note"><strong>使用說明：</strong>請複製純淨風格標籤、整合提示詞與負面排除詞，並依畫面節奏搭配分欄段落指令，貼入影音配樂工具即可生成。</div>
           <div class="copy-block">
             <div class="copy-head">
